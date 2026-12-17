@@ -1,0 +1,29 @@
+@* Setting Row *@
+<MudStack Row
+          AlignItems="AlignItems.Center"
+          Spacing="4"
+          Class="setting-row">
+    <MudStack Spacing="0"
+              Class="@(Description is null ? "flex-shrink-0" : null)">
+        <MudText Typo="Typo.subtitle2">@Title</MudText>
+        @if (Description is not null)
+        {
+            <MudText Typo="Typo.caption"
+                     Class="mud-text-secondary">
+                @Description
+            </MudText>
+        }
+    </MudStack>
+    @ChildContent
+    @if (Switch is { } on)
+    {
+        @* Row Switch *@
+        <MudSwitch T="bool"
+                   Value="on"
+                   ValueChanged="SwitchChanged"
+                   Color="Color.Info"
+                   aria-label="@Title"
+                   Disabled="SwitchDisabled"
+                   Class="ma-0" />
+    }
+</MudStack>

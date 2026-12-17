@@ -1,0 +1,26 @@
+@* Header Action *@
+<Tooltip Text="@Text"
+         Disabled="@(Disabled || Busy)">
+    <MudButton Variant="Variant.Text"
+               Color="Color"
+               Disabled="Disabled"
+               Href="@Href"
+               Target="@Target"
+               Class="header-action"
+               aria-label="@Text"
+               aria-pressed="@PressedText"
+               OnClick="PressAsync">
+        @if (Busy)
+        {
+            <MudProgressCircular Indeterminate
+                                 Color="Color.Info"
+                                 Size="Size.Small" />
+        }
+        else
+        {
+            <MudIcon Icon="@Icon"
+                     Color="IconColor" />
+        }
+        <MudText Typo="Typo.caption">@Label</MudText>
+    </MudButton>
+</Tooltip>

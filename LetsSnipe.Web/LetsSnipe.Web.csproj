@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>LetsSnipe.Web</RootNamespace>
+        <Version>1.37</Version>
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+        <TieredPGO>false</TieredPGO>
+        <DebugType>embedded</DebugType>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+        <AssemblyTitle>LetsSnipe</AssemblyTitle>
+        <Product>LetsSnipe</Product>
+        <Company>poolfullofmilk</Company>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+        <SelfContained>false</SelfContained>
+        <PublishReadyToRun>true</PublishReadyToRun>
+    </PropertyGroup>
+    <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Azure.Communication.Email" Version="1.1.0" />
+        <PackageReference Include="MudBlazor" Version="9.15.0" />
+        <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\LetsShared.Look\LetsShared.Look.csproj" />
+        <ProjectReference Include="..\LetsSnipe.Data\LetsSnipe.Data.csproj" />
+        <ProjectReference Include="..\LetsSnipe.Services\LetsSnipe.Services.csproj" />
+    </ItemGroup>
+</Project>

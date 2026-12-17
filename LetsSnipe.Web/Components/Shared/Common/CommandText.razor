@@ -1,0 +1,27 @@
+@* Command Text *@
+@foreach (var (part, isCommand, isLink) in Parts)
+{
+    @if (isCommand)
+    {
+        <MudElement HtmlTag="code"
+                    Class="command">
+            @part
+        </MudElement>
+    }
+    else if (isLink && Link is not null)
+    {
+        @* Discord Link *@
+        <MudLink Href="@Link"
+                 Target="_blank"
+                 rel="noopener"
+                 Color="Color.Info"
+                 Typo="Typo.inherit"
+                 Underline="Underline.Hover">
+            @part
+        </MudLink>
+    }
+    else
+    {
+        @part
+    }
+}

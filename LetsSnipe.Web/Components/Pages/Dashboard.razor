@@ -1,0 +1,96 @@
+@page "/"
+@inherits LiveComponent
+
+<PageTitle>@AppInfo.DisplayName - Dashboard</PageTitle>
+
+<MudStack Spacing="6"
+          Class="fill-screen">
+    @if (StateNotice is { } notice)
+    {
+        @* State Notice *@
+        <Notice Text="@notice.Text"
+                Severity="@notice.Severity" />
+    }
+
+    @if (Agent.Settings.Server is not null)
+    {
+        @* Server And Account Cards *@
+        <MudGrid>
+
+            <MudItem xs="12"
+                     md="6">
+                <ServerCard />
+            </MudItem>
+            <MudItem xs="12"
+                     md="6">
+                <AccountCard Claims="Claims" />
+            </MudItem>
+
+        </MudGrid>
+
+        @* Kakera Strip *@
+        <KakeraStrip />
+    }
+
+    <MudGrid Class="fill-rest">
+
+        <MudItem xs="12"
+                 md="6">
+            @* Claims Table *@
+            <HistoryTable T="Claim"
+                          Title="Recent Claims"
+                          Items="Claims"
+                          EmptyIcon="@Icons.Material.Rounded.FavoriteBorder"
+                          EmptyText="No Claims Yet">
+                <HeaderContent>
+                    <MudTh>Character</MudTh>
+                    <MudTh>Value</MudTh>
+                    <MudTh>Why</MudTh>
+                    <MudTh>At</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <CommandText Text="@($"[{context.CharacterName}]")"
+                                     Link="@context.Link" />
+                    </MudTd>
+                    <MudTd>
+                        <CommandText Text="@Formatter.FormatKakera(context.KakeraValue)" />
+                    </MudTd>
+                    <MudTd>@StatusTheme.TextOf(context.Reason)</MudTd>
+                    <MudTd Class="mud-text-secondary">@Formatter.FormatTime(context.ClaimedAt, Now)</MudTd>
+                </RowTemplate>
+            </HistoryTable>
+        </MudItem>
+        <MudItem xs="12"
+                 md="6">
+            @* Activity Table *@
+            <HistoryTable T="Activity"
+                          Title="Activity"
+                          Items="Activity"
+                          EmptyIcon="@Icons.Material.Rounded.History"
+                          EmptyText="Nothing Happened Yet">
+                <HeaderContent>
+                    <MudTh>What Happened</MudTh>
+                    <MudTh>At</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <MudStack Row
+                                  AlignItems="AlignItems.Center"
+                                  Spacing="2">
+                            <MudIcon Icon="@StatusTheme.IconOf(context.Kind)"
+                                     Color="@StatusTheme.ColorOf(context.Kind)"
+                                     Size="Size.Small" />
+                            <MudElement HtmlTag="span">
+                                <CommandText Text="@context.Text"
+                                             Link="@context.Link" />
+                            </MudElement>
+                        </MudStack>
+                    </MudTd>
+                    <MudTd Class="mud-text-secondary">@Formatter.FormatTime(context.OccurredAt, Now)</MudTd>
+                </RowTemplate>
+            </HistoryTable>
+        </MudItem>
+
+    </MudGrid>
+</MudStack>

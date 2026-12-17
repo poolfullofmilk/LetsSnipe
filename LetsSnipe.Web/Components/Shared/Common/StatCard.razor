@@ -1,0 +1,35 @@
+@* Stat Card *@
+<MudPaper Elevation="4"
+          Class="rounded-panel px-6 pt-4 pb-6">
+    <MudStack Spacing="4">
+        <MudStack Row
+                  AlignItems="AlignItems.Center"
+                  Spacing="2">
+            <AvatarName Name="@Name"
+                        ImageUrl="@ImageUrl"
+                        Typo="Typo.h6" />
+            @if (Tag is not null)
+            {
+                <MudChip T="string"
+                         Color="Color.Info"
+                         Size="Size.Small"
+                         Variant="Variant.Text"
+                         Class="ma-0">
+                    @Tag
+                </MudChip>
+            }
+        </MudStack>
+        <MudGrid Spacing="4">
+
+            @foreach (var stat in Stats)
+            {
+                <MudItem xs="4">
+                    @* Stat Cell *@
+                    <StatCell Stat="stat"
+                              Busy="Busy" />
+                </MudItem>
+            }
+
+        </MudGrid>
+    </MudStack>
+</MudPaper>

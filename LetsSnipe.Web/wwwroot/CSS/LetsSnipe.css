@@ -1,0 +1,241 @@
+/* This App's Own Parts, The Shared Look Loads First */
+
+/* Fields Beside A Row Title Keep One Width */
+.fixed-width {
+    width: 240px;
+}
+
+/* A Small Number Beside Its Switch */
+.short-width {
+    width: 112px;
+    flex-shrink: 0;
+}
+
+/* Long Text Wraps, So Tables Never Scroll Sideways */
+.wrapping td:last-child,
+.wrapping th {
+    white-space: nowrap;
+}
+
+.wrapping td:first-child {
+    overflow-wrap: anywhere;
+}
+
+.wrapping .mud-icon-root {
+    flex-shrink: 0;
+}
+
+/* A Rounded Table Clips Its Last Row To Its Corners */
+.mud-table.rounded-panel {
+    overflow: hidden;
+}
+
+    /* Title And Text Sit 24 Px In, Like Every Panel */
+    .mud-table.rounded-panel .mud-table-toolbar {
+        padding-inline: 24px;
+    }
+
+    .mud-table.rounded-panel .mud-table-cell:first-child {
+        padding-inline-start: 24px;
+    }
+
+    .mud-table.rounded-panel .mud-table-cell:last-child {
+        padding-inline-end: 24px;
+    }
+
+    /* The Last Row Meets The Panel Edge, No Line Below */
+    .mud-table.rounded-panel tbody tr:last-of-type .mud-table-cell {
+        border-bottom: none;
+    }
+
+    /* Every Other Row, Hover Still Wins */
+    .mud-table.rounded-panel .mud-table-row.stripe:not(:hover) {
+        background-color: var(--mud-palette-table-striped);
+    }
+
+/* As Tall As Their Rows, Then They Scroll */
+.capped .mud-table-container {
+    max-height: 480px;
+    overflow-y: auto;
+}
+
+/* Side By Side, Tables End Where The Screen Does */
+@media (min-width: 960px) {
+    .fill-screen {
+        height: calc(100dvh - var(--page-top) - var(--page-bottom));
+    }
+
+        /* One Line, So Its Halves Take Its Height */
+        .fill-screen > .fill-rest {
+            flex: 1 1 0;
+            flex-wrap: nowrap;
+            min-height: 240px;
+        }
+
+    .fill-rest .mud-table {
+        display: flex;
+        flex-direction: column;
+        max-height: 100%;
+    }
+
+        /* Only The Rows Give Way, The Title Keeps Its Height */
+        .fill-rest .mud-table > * {
+            flex-shrink: 0;
+        }
+
+    .fill-rest .capped .mud-table-container {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: none;
+    }
+}
+
+/* Mudae Commands Read Like Inline Code, As In Discord */
+.command {
+    padding: 1px 5px;
+    border-radius: var(--radius-thumb);
+    background-color: var(--inset-fill);
+    color: var(--mud-palette-text-primary);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.875em;
+    white-space: nowrap;
+}
+
+/* Server And Player Icons Stay Round, Lifted Like Chips */
+.discord-avatar {
+    flex-shrink: 0;
+    box-shadow: var(--mud-elevation-1);
+}
+
+/* A List Item's Check Sits Close To Its Text */
+.mud-popover .mud-list-item-icon {
+    min-width: 0;
+    margin-inline-end: 12px;
+}
+
+/* Both Toggles End Where The Fields Do */
+.setting-row .segmented {
+    flex-shrink: 0;
+}
+
+/* The Agent Chip Wraps On Narrow Screens, Never Hidden */
+.agent-chip {
+    height: auto !important;
+    min-height: 24px;
+    padding-block: 2px;
+}
+
+    .agent-chip .mud-chip-content {
+        white-space: normal;
+        line-height: 1.2;
+    }
+
+/* Spinner Or Meter Keeps A Value's Height */
+.stat-line {
+    display: flex;
+    align-items: center;
+    height: calc(var(--mud-typography-h6-size) * var(--mud-typography-h6-lineheight));
+}
+
+    .stat-line .mud-progress-circular {
+        width: 20px;
+        height: 20px;
+    }
+
+/* A Title's Button Never Makes Its Row Taller */
+.stat-title .mud-icon-button {
+    margin-block: -3px;
+}
+
+/* Small Power Bar, A Line At The Click Cost */
+.stat-meter {
+    position: relative;
+    max-width: 120px;
+}
+
+    .stat-meter .mud-progress-linear {
+        flex: 1;
+    }
+
+.meter-mark {
+    position: absolute;
+    top: calc(50% - 7px);
+    width: 2px;
+    height: 14px;
+    border-radius: var(--radius-pill);
+    background-color: var(--mud-palette-text-primary);
+    translate: -50% 0;
+}
+
+/* Details Wrap Instead Of Cutting, Two Lines Kept */
+.stat-detail {
+    min-height: 2lh;
+}
+
+/* While Running, Stop's Square Pulses Like LetsClip's Record Dot */
+.live .mud-button-icon-start {
+    animation: record-pulse 2s steps(1) infinite;
+}
+
+/* Connecting Or Checking, The Icon Turns */
+.turning svg {
+    animation: turn 1.2s linear infinite;
+}
+
+@keyframes turn {
+    to {
+        rotate: -360deg;
+    }
+}
+
+/* When The System Shows No Animations, Neither Does The App */
+@media (prefers-reduced-motion: reduce) {
+    .live .mud-button-icon-start,
+    .turning svg {
+        animation: none;
+    }
+}
+
+/* Phones Keep App Bar Icons Only, Fields Share Rows */
+@media (max-width: 760px) {
+    :root {
+        --page-gutter: 16px;
+    }
+
+    .app-name {
+        display: none;
+    }
+
+    .fixed-width {
+        width: 40%;
+    }
+
+    .mud-table.rounded-panel.wrapping .mud-table-toolbar {
+        padding-inline: 16px;
+    }
+
+    /* Inner Cells Sit Closer, So Four Columns Fit */
+    .mud-table.mud-table-dense.wrapping .mud-table-row .mud-table-cell {
+        padding-inline: 8px;
+    }
+
+        .mud-table.mud-table-dense.wrapping .mud-table-row .mud-table-cell:first-child {
+            padding-inline-start: 16px;
+        }
+
+        .mud-table.mud-table-dense.wrapping .mud-table-row .mud-table-cell:last-child {
+            padding-inline-end: 16px;
+        }
+}
+
+/* The Sign In Panel Sits Centred On The Page */
+.sign-in-page {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh !important;
+    padding: var(--page-gutter);
+}
+
+.sign-in {
+    width: min(360px, 100%);
+}

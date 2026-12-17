@@ -1,0 +1,21 @@
+<MudStack Spacing="2"
+          Class="fill fill-column scroll-header">
+    @* Header *@
+    <MudStack Row
+              AlignItems="AlignItems.Center"
+              Spacing="1"
+              Class="header-row">
+        <MudText Typo="Typo.h5"
+                 Class="header-title mx-2">
+            @Title
+        </MudText>
+        @Detail
+        @TitleContent
+    </MudStack>
+
+    @* Page Scroll *@
+    <MudElement HtmlTag="div"
+                Class="@(Fills ? "fill fill-column" : "page-scroll")">
+        @ChildContent
+    </MudElement>
+</MudStack>

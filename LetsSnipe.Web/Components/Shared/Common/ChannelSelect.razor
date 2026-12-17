@@ -1,0 +1,15 @@
+@* Channel Select *@
+<ChoiceSelect T="NamedItem"
+              Value="PickedChannel"
+              ValueChanged="PickAsync"
+              ToStringFunc="ChannelText"
+              Placeholder="Pick Channel"
+              Disabled="@Disabled">
+    @foreach (var channel in Channels)
+    {
+        <MudSelectItem Value="channel"
+                       Class="@(channel.EndsGroup ? "divided" : null)">
+            #@channel.Name
+        </MudSelectItem>
+    }
+</ChoiceSelect>

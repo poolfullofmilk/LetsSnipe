@@ -1,0 +1,56 @@
+@page "/Login"
+@attribute [AllowAnonymous]
+@layout BareLayout
+
+<PageTitle>@AppInfo.DisplayName - Sign In</PageTitle>
+
+@* Sign In Panel *@
+<MudPaper Elevation="4"
+          Class="rounded-panel pa-6 sign-in">
+    <MudStack Spacing="4">
+        <MudText Typo="Typo.h6">
+            @AppInfo.DisplayName
+        </MudText>
+        @if (Gate.HasPin)
+        {
+            @* PIN Field *@
+            <MudTextField T="string"
+                          @ref="_field"
+                          Value="_pin"
+                          ValueChanged="PinChangedAsync"
+                          Label="PIN"
+                          InputType="InputType.Password"
+                          Variant="Variant.Outlined"
+                          MaxLength="6"
+                          AutoFocus
+                          Disabled="_busy"
+                          Error="@(_problem is not null)"
+                          ErrorText="@_problem"
+                          InputMode="InputMode.numeric"
+                          autocomplete="one-time-code" />
+            @* Remember Me Checkbox *@
+            <MudCheckBox T="bool"
+                         @bind-Value="_remember"
+                         Label="Remember Me"
+                         CheckedIcon="@Icons.Material.Rounded.CheckBox"
+                         UncheckedIcon="@Icons.Material.Rounded.CheckBoxOutlineBlank"
+                         Color="Color.Info"
+                         Dense />
+            @* Sign In Button *@
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Info"
+                       Disabled="_busy"
+                       FullWidth
+                       OnClick="SignInAsync">
+                Sign In
+            </MudButton>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2"
+                     Class="mud-text-secondary">
+                Add a Six Digit Pin Setting in Azure to Sign In
+            </MudText>
+        }
+    </MudStack>
+</MudPaper>

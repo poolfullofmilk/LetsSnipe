@@ -1,0 +1,277 @@
+@page "/Settings"
+@inherits LiveComponent
+
+<PageTitle>@AppInfo.DisplayName - Settings</PageTitle>
+
+<MudGrid>
+
+    <MudItem xs="12"
+             md="6">
+        <MudStack Spacing="6">
+            @* Mode Panel *@
+            <MudPaper Elevation="4"
+                      Class="rounded-panel px-6 pt-2 pb-4">
+                <SettingRow Title="Mode">
+                    @* Mode Toggle *@
+                    <SegmentedButtonGroup TValue="PlayMode"
+                                          Options="s_playModes"
+                                          Value="Agent.Settings.Mode"
+                                          ValueChanged="@(mode => ApplyAsync(Agent.Settings with { Mode = mode }))" />
+                </SettingRow>
+                @foreach (var line in ModeLines)
+                {
+                    <MudStack Row
+                              AlignItems="AlignItems.Center"
+                              Spacing="2"
+                              Class="py-1">
+                        <MudIcon Icon="@Icons.Material.Rounded.Check"
+                                 Color="Color.Success"
+                                 Size="Size.Small" />
+                        <MudText Typo="Typo.body2"
+                                 Class="mud-text-secondary">
+                            @line
+                        </MudText>
+                    </MudStack>
+                }
+            </MudPaper>
+
+            @* Server Settings *@
+            <Panel Title="Server">
+                <SettingRow Title="Server">
+                    @* Server Select *@
+                    <MudElement HtmlTag="div"
+                                Class="fixed-width">
+                        <ChoiceSelect T="NamedItem"
+                                      Value="SelectedGuild"
+                                      ValueChanged="SetGuildAsync"
+                                      ToStringFunc="NameOf"
+                                      Placeholder="@(Agent.HasToken ? "Pick Server" : "Paste Token First")"
+                                      Disabled="@(_guilds.Count == 0)">
+                            @foreach (var guild in _guilds)
+                            {
+                                <MudSelectItem Value="guild">
+                                    <AvatarName Name="@guild.Name"
+                                                ImageUrl="@guild.IconUrl" />
+                                </MudSelectItem>
+                            }
+                        </ChoiceSelect>
+                    </MudElement>
+                </SettingRow>
+                @if (Agent.Settings.Server is { } server)
+                {
+                    <MudDivider />
+                    <SettingRow Title="Roll Channel">
+                        @* Roll Channel Select *@
+                        <MudElement HtmlTag="div"
+                                    Class="fixed-width">
+                            <ChannelSelect Channels="_channels"
+                                           PickedId="server.ChannelId"
+                                           PickedChanged="channel => SetChannel(channel, isPrivate: false)" />
+                        </MudElement>
+                    </SettingRow>
+                    @if (!Agent.Settings.Solo)
+                    {
+                        <MudDivider />
+                        <SettingRow Title="Private Channel">
+                            @* Private Channel Select *@
+                            <MudElement HtmlTag="div"
+                                        Class="fixed-width">
+                                <ChannelSelect Channels="_channels"
+                                               PickedId="server.PrivateChannelId"
+                                               PickedChanged="channel => SetChannel(channel, isPrivate: true)" />
+                            </MudElement>
+                        </SettingRow>
+                    }
+                }
+            </Panel>
+
+            @* Account Settings *@
+            <Panel Title="Account">
+                <SettingRow Title="Discord Account">
+                    @if (PastesToken)
+                    {
+                        @* Token Field *@
+                        <MudElement HtmlTag="div"
+                                    Class="fixed-width">
+                            <MudTextField T="string"
+                                          Value="_tokenDraft"
+                                          ValueChanged="SignInAsync"
+                                          InputType="InputType.Password"
+                                          Placeholder="Paste Token"
+                                          Disabled="_signingIn"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          Class="my-0" />
+                        </MudElement>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2"
+                                 Class="mud-text-secondary">
+                            @(Agent.Status.UserName ?? "Token Saved")
+                        </MudText>
+                        @* Change Account Button *@
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Info"
+                                   OnClick="@(() => PastesToken = true)">
+                            Change
+                        </MudButton>
+                    }
+                </SettingRow>
+                @if (PastesToken)
+                {
+                    <MudText Typo="Typo.body2"
+                             Class="mud-text-secondary pb-2">
+                        In a browser where you are signed in to Discord, press F12, open Network and copy the authorization header of any api request. Stay signed in there, signing out ends the token
+                    </MudText>
+                }
+                <MudDivider />
+                @* Email Switch *@
+                <SettingRow Title="Email Each Claim"
+                            Switch="Agent.Settings.EmailClaims"
+                            SwitchChanged="@(on => Agent.Apply(Agent.Settings with { EmailClaims = on }))"
+                            SwitchDisabled="@(Agent.Notify is null && !Agent.Settings.EmailClaims)" />
+            </Panel>
+        </MudStack>
+    </MudItem>
+    <MudItem xs="12"
+             md="6">
+        <MudStack Spacing="6">
+            @* Play Settings *@
+            <Panel Title="You Choose">
+                <SettingRow Title="Roll Commands">
+                    @* Roll Commands Select *@
+                    <MudElement HtmlTag="div"
+                                Class="fixed-width">
+                        <ChoiceSelect T="string"
+                                      MultiSelection="@true"
+                                      SelectedValues="@PickedRolls"
+                                      SelectedValuesChanged="@RollsChanged"
+                                      MultiSelectionTextFunc="@s_pickedText">
+                            @foreach (var command in UserSettings.RollChoices)
+                            {
+                                <MudSelectItem Value="command">
+                                    <ItemLabel Text="@command"
+                                               Detail="@s_rollDescriptions[command]" />
+                                </MudSelectItem>
+                            }
+                        </ChoiceSelect>
+                    </MudElement>
+                </SettingRow>
+                <MudDivider />
+                <SettingRow Title="Roll Time">
+                    @* Roll Time Toggle *@
+                    <SegmentedButtonGroup TValue="RollMode"
+                                          Options="s_rollModes"
+                                          Value="Agent.Settings.RollMode"
+                                          ValueChanged="@(mode => Agent.Apply(Agent.Settings with { RollMode = mode }))" />
+                </SettingRow>
+                <MudDivider />
+                @* Kakera And Dailies Switch *@
+                <SettingRow Title="Kakera and Dailies"
+                            Switch="Agent.Settings.KakeraAndDailies"
+                            SwitchChanged="@(on => Agent.Apply(Agent.Settings with { KakeraAndDailies = on }))" />
+                <MudDivider />
+                @* Buy Upgrades Switch *@
+                <SettingRow Title="Buy Upgrades"
+                            Switch="Agent.Settings.BuyUpgrades"
+                            SwitchChanged="@(on => Agent.Apply(Agent.Settings with { BuyUpgrades = on }))" />
+                <MudDivider />
+                @* Divorce Switch *@
+                <SettingRow Title="Divorce Low Cards"
+                            Description="Once a day, for good, cards with a key or a $note stay"
+                            Switch="Agent.Settings.DivorceCards"
+                            SwitchChanged="@(on => Agent.Apply(Agent.Settings with { DivorceCards = on }))">
+                    @* Divorce Value Field *@
+                    <MudElement HtmlTag="div"
+                                Class="short-width">
+                        <MudNumericField T="int"
+                                         Value="Agent.Settings.DivorceKakera"
+                                         ValueChanged="@(value => Agent.Apply(Agent.Settings with { DivorceKakera = value }))"
+                                         Label="Under"
+                                         Min="1"
+                                         Max="100000"
+                                         HideSpinButtons
+                                         Adornment="Adornment.End"
+                                         AdornmentText="ka"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Class="my-0" />
+                    </MudElement>
+                </SettingRow>
+            </Panel>
+
+            @if (!Agent.Settings.Solo)
+            {
+                @* Other Players Settings *@
+                <Panel Title="Other Players">
+                    @* Claim From Others Switch *@
+                    <SettingRow Title="Claim From Others"
+                                Switch="Agent.Settings.ClaimFromOthers"
+                                SwitchChanged="@(on => ApplyAsync(Agent.Settings with { ClaimFromOthers = on }))" />
+                    @if (Agent.Settings.Snipes)
+                    {
+                        <MudDivider />
+                        <SettingRow Title="Only Above"
+                                    Description="Wishes at any value">
+                            @* Claim Value Field *@
+                            <MudElement HtmlTag="div"
+                                        Class="fixed-width">
+                                <MudNumericField T="int"
+                                                 Value="Agent.Settings.ClaimKakera"
+                                                 ValueChanged="@(value => Agent.Apply(Agent.Settings with { ClaimKakera = value }))"
+                                                 Min="1"
+                                                 Max="100000"
+                                                 HideSpinButtons
+                                                 Adornment="Adornment.End"
+                                                 AdornmentText="ka"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense"
+                                                 Class="my-0" />
+                            </MudElement>
+                        </SettingRow>
+                        <MudDivider />
+                        <SettingRow Title="From">
+                            @* Players Select *@
+                            <MudElement HtmlTag="div"
+                                        Class="fixed-width">
+                                <ChoiceSelect T="NamedItem"
+                                              MultiSelection="@true"
+                                              SelectedValues="@PickedPlayers"
+                                              SelectedValuesChanged="@PlayersChanged"
+                                              MultiSelectionTextFunc="@s_pickedText"
+                                              ToStringFunc="NameOf"
+                                              Placeholder="Everyone"
+                                              Disabled="@(_players.Count == 0)">
+                                    @foreach (var player in _players)
+                                    {
+                                        <MudSelectItem Value="player">
+                                            <AvatarName Name="@player.Name"
+                                                        ImageUrl="@player.IconUrl" />
+                                        </MudSelectItem>
+                                    }
+                                </ChoiceSelect>
+                            </MudElement>
+                        </SettingRow>
+                        <MudDivider />
+                        <SettingRow Title="Reply When Tagged">
+                            @* Reply Field *@
+                            <MudElement HtmlTag="div"
+                                        Class="fixed-width">
+                                <MudTextField T="string"
+                                              Value="Agent.Settings.TagReply"
+                                              ValueChanged="@(reply => Agent.Apply(Agent.Settings with { TagReply = reply }))"
+                                              MaxLength="UserSettings.ReplyLength"
+                                              Placeholder="Nothing"
+                                              Variant="Variant.Outlined"
+                                              Margin="Margin.Dense"
+                                              Class="my-0" />
+                            </MudElement>
+                        </SettingRow>
+                    }
+                </Panel>
+            }
+        </MudStack>
+    </MudItem>
+
+</MudGrid>

@@ -1,0 +1,51 @@
+@inherits LayoutComponentBase
+
+<MudLayout>
+    <MudAppBar Elevation="4">
+        <MudStack Row
+                  AlignItems="AlignItems.Center"
+                  Class="mud-width-full px-2"
+                  Spacing="2">
+            <MudText Typo="Typo.h6"
+                     Class="mud-typography-nowrap mr-4 app-name">
+                @AppInfo.DisplayName
+            </MudText>
+            @* Dashboard Button *@
+            <IconButton Icon="@Icons.Material.Rounded.SpaceDashboard"
+                        Text="Dashboard"
+                        Href="/"
+                        Color="@ColorAt("")"
+                        Placement="Placement.Bottom" />
+            @* Settings Button *@
+            <IconButton Icon="@Icons.Material.Rounded.Settings"
+                        Text="Settings"
+                        Href="Settings"
+                        Color="@ColorAt("Settings")"
+                        Placement="Placement.Bottom" />
+
+            <MudSpacer />
+
+            @* Agent Chip *@
+            <AgentChip />
+            @* Run Buttons *@
+            <RunButton />
+            @if (!Gate.IsOpen)
+            {
+                @* Sign Out Button *@
+                <IconButton Icon="@Icons.Material.Rounded.Logout"
+                            Text="Sign Out"
+                            Placement="Placement.Bottom"
+                            OnClick="SignOut" />
+            }
+        </MudStack>
+    </MudAppBar>
+
+    @* Main Content *@
+    <MudMainContent Class="page-gutter">
+        <MudContainer MaxWidth="MaxWidth.Large"
+                      Gutters="false"
+                      Class="page">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>

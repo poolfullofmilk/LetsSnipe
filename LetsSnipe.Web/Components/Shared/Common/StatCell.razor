@@ -1,0 +1,68 @@
+@* Stat Cell *@
+<MudStack Row
+          AlignItems="AlignItems.Center"
+          Spacing="2"
+          Class="stat-title">
+    <MudText Typo="Typo.caption"
+             Class="mud-text-secondary">
+        <CommandText Text="@Stat.Title" />
+    </MudText>
+    @if (Stat.Action is { } action && !Busy)
+    {
+        @* Stat Action *@
+        <IconButton Icon="@action.Icon"
+                    Text="@action.Text"
+                    Color="Color.Info"
+                    Disabled="action.Disabled"
+                    OnClick="action.Run" />
+    }
+</MudStack>
+@if (Spins)
+{
+    @* Value Spinner *@
+    <MudElement HtmlTag="div"
+                Class="stat-line">
+        <MudProgressCircular Indeterminate
+                             Size="Size.Small"
+                             Color="Color.Info" />
+    </MudElement>
+}
+else
+{
+    @if (Stat.Meter is null or { WithValue: true } || Stat.Value is null)
+    {
+        <MudText Typo="Typo.h6"
+                 Color="ValueColor"
+                 Class="ellipsis">
+            @(Stat.Value ?? "-")
+        </MudText>
+    }
+    @if (Stat is { Meter: { } meter, Value: not null })
+    {
+        @* Value Meter *@
+        <MudElement HtmlTag="div"
+                    Class="@MeterClass(meter)">
+            <MudProgressLinear Value="meter.Percent"
+                               Max="MaxOf(meter)"
+                               Color="Stat.Color"
+                               Size="Size.Medium"
+                               Rounded
+                               aria-label="@($"{Stat.Title} {Stat.Value}")" />
+            @if (meter.Mark is { } mark)
+            {
+                <MudElement HtmlTag="span"
+                            Class="meter-mark"
+                            Style="@MarkStyle(meter, mark)" />
+            }
+        </MudElement>
+    }
+}
+@* Stat Detail *@
+<MudText Typo="Typo.body2"
+         Class="mud-text-secondary stat-detail">
+    @if (!Spins && Stat.Value is not null)
+    {
+        <CommandText Text="@Stat.Detail"
+                     Link="@Stat.Link" />
+    }
+</MudText>

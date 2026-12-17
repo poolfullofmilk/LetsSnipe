@@ -1,0 +1,8 @@
+@inherits LiveComponent
+
+@* Account Card *@
+<StatCard Name="@(Agent.Status.UserName ?? "Your Account")"
+          ImageUrl="@Agent.Status.AvatarUrl"
+          Tag="@(Agent.Status.PremiumTier > 0 ? $"Premium {Agent.Status.PremiumTier}" : null)"
+          Stats="Stats"
+          Busy="Agent.AwaitsFirstCheck" />

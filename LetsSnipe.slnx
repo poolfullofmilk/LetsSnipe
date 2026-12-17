@@ -1,0 +1,6 @@
+<Solution>
+    <Project Path="LetsSnipe.Data/LetsSnipe.Data.csproj" />
+    <Project Path="LetsSnipe.Services/LetsSnipe.Services.csproj" />
+    <Project Path="LetsSnipe.Web/LetsSnipe.Web.csproj" />
+    <Project Path="LetsShared.Look/LetsShared.Look.csproj" />
+</Solution>
