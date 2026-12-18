@@ -31,7 +31,6 @@ public static class AppTheme
     // Light Blue Accents, The Strong Blue Tints Tonal Fills
     private const string AccentBlue = "#3d8bfd";
     private const string AccentLight = "#b1d1fe";
-    private const string AccentBlueDarken = "#2b74e0";
 
     // Shared White Overlay Steps
     private const string TextStrong = "rgba(255,255,255, 0.85)";
@@ -40,9 +39,9 @@ public static class AppTheme
     private const string LineStrong = "rgba(255,255,255, 0.15)";
     private const string LineFaint = "rgba(255,255,255, 0.10)";
 
-    // One Soft Layer Each, Stacked Faint Ones Band
-    private const string SlightShadow = "0 2px 10px rgba(0,0,0, 0.2)";
-    private const string PanelShadow = "0 4px 20px rgba(0,0,0, 0.4)";
+    // One Soft Layer Each, Even All Around, Stacked Ones Band
+    private const string SlightShadow = "0 0 10px rgba(0,0,0, 0.2)";
+    private const string PanelShadow = "0 0 20px rgba(0,0,0, 0.4)";
 
     // The Panel's, Grown Past The Window's Edges
     private const string BarShadow = "0 -16px 20px 20px rgba(0,0,0, 0.4)";
@@ -58,17 +57,15 @@ public static class AppTheme
 
             // Status Colors
             Info = AccentLight,
+            Warning = "#f5b544",
 
             // Light Fills Carry The Bar's Dark Text
             PrimaryContrastText = ChromeSurface,
             InfoContrastText = ChromeSurface,
-            Warning = "#f5b544",
 
             // UI Elements
             AppbarBackground = ChromeSurface,
             AppbarText = TextStrong,
-            DrawerBackground = ChromeSurface,
-            DrawerText = TextStrong,
             DrawerIcon = TextStrong,
 
             // Content Areas
@@ -85,14 +82,12 @@ public static class AppTheme
             ActionDefault = TextMedium,
             ActionDisabled = TextFaint,
 
-            // Link Colors
+            // Hover Tints Over Buttons And Rows
             HoverOpacity = 0.12,
 
-            // Form Elements
+            // Steps For Hovered And Pressed Fills
             PrimaryDarken = Colors.Gray.Darken2,
             PrimaryLighten = Colors.Gray.Lighten4,
-            SecondaryDarken = AccentBlueDarken,
-            SecondaryLighten = Colors.Shades.White,
             TertiaryDarken = Colors.Gray.Darken3,
             TertiaryLighten = Colors.Gray.Lighten2,
 
@@ -102,7 +97,7 @@ public static class AppTheme
             LinesDefault = LineStrong,
             LinesInputs = LineStrong,
 
-            // Focus States
+            // Dark Fills, Like Chips On A Picture
             Dark = RaisedSurface,
             DarkContrastText = TextStrong,
             DarkLighten = Colors.Gray.Darken3,
@@ -115,12 +110,8 @@ public static class AppTheme
 
             // System
             OverlayDark = "rgba(0, 0, 0, 0.5)",
-            OverlayLight = LineStrong,
             Black = "#000000",
             GrayLight = Colors.Gray.Lighten2,
-            GrayLighter = Colors.Gray.Lighten4,
-            GrayDark = Colors.Gray.Darken2,
-            GrayDarker = Colors.Gray.Darken4,
             Skeleton = LineFaint,
         },
         Shadows = new Shadow
@@ -148,8 +139,8 @@ public static class AppTheme
 
         // Slightly See-Through With A Quick Fade
         snackbars.MaximumOpacity = 90;
-        snackbars.ShowTransitionDuration = 150;
-        snackbars.HideTransitionDuration = 150;
+        snackbars.ShowTransitionDuration = 220;
+        snackbars.HideTransitionDuration = 220;
     }
 
     private static Typography BuildTypography()
@@ -158,7 +149,8 @@ public static class AppTheme
         var typography = new Typography
         {
             Default = new DefaultTypography { FontSize = "1rem", LineHeight = "1.5" },
-            Button = new ButtonTypography { TextTransform = "none" },
+            // Whole Pixels, Small Buttons 32 High And The Rest 36
+            Button = new ButtonTypography { LineHeight = "24px", TextTransform = "none" },
         };
         BaseTypography[] headings =
         [

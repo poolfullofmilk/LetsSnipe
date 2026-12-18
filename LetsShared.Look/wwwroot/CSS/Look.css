@@ -29,7 +29,8 @@
     --page-bottom: 28px;
     /* Every Field, Compact Row And The Player's Controls Line */
     --field-height: 40px;
-    --nav-width: 240px;
+    /* Icons In Buttons, Menus, Tabs And Fields */
+    --icon-size: 20px;
     --glass-opacity: 66%;
     --glass-blur: blur(12px);
     --row-hover-amount: 12%;
@@ -41,8 +42,7 @@
     --tonal-error: color-mix(in srgb, var(--mud-palette-error) 18%, transparent);
     --tonal-error-hover: color-mix(in srgb, var(--mud-palette-error) 28%, transparent);
     --lifted-surface: color-mix(in srgb, var(--mud-palette-white) 10%, var(--mud-palette-surface));
-    /* The Frame Is The Line Step, The Grip Text Grey */
-    --grabber: color-mix(in srgb, var(--mud-palette-white) 15%, var(--mud-palette-surface));
+    /* Grips And An Off Switch's Thumb Take The Light Grey */
     --grip: color-mix(in srgb, var(--mud-palette-white) 85%, var(--mud-palette-surface));
     /* One Screen Pixel In CSS Pixels, Kept Current By Script */
     --device-pixel: 1px;
@@ -50,17 +50,18 @@
     --scrollbar-width: round(down, 10px, var(--device-pixel));
     --scrollbar-thumb: color-mix(in srgb, var(--mud-palette-white) 15%, transparent);
     --scrollbar-thumb-hover: color-mix(in srgb, var(--mud-palette-white) 35%, transparent);
-    --quick-time: 120ms;
-    --quick: var(--quick-time) ease-out;
+    /* One Curve For Everything That Moves Or Fades */
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --quick-time: 160ms;
+    --quick: var(--quick-time) var(--ease);
     /* Every Crossfade, Popover And Card Move Takes This Long */
-    --fade-time: 150ms;
-    --fade: var(--fade-time) ease-out;
-    /* What Unfolds, Collapses And Expansion Panels */
-    --move-time: 300ms;
-    --move: var(--move-time) ease-out;
-    /* Chips On A Picture Sit On Dark Glass, Shadowed Deep */
+    --fade-time: 220ms;
+    --fade: var(--fade-time) var(--ease);
+    /* Quick Loads Finish Before Anything Waiting Shows */
+    --wait-time: 300ms;
+    /* Chips On A Picture Sit On Dark Glass, Panel Deep */
     --picture-chip-fill: color-mix(in srgb, var(--mud-palette-dark) 70%, transparent);
-    --picture-chip-shadow: 0 12px 40px rgb(0 0 0 / 50%);
+    --picture-chip-shadow: var(--mud-elevation-4);
 }
 
 /* Page Colours And Font Come From The Theme */
@@ -82,13 +83,17 @@ body {
         box-shadow: var(--mud-elevation-25);
     }
 
-/* The Centre Slot Stays Centred, Edges On The Toolbar's Gutter */
+/* The Bar's Edges Line Up With The Page Below */
+.mud-toolbar-gutters:has(> .app-bar) {
+    padding-inline: var(--page-gutter);
+}
+
+/* The Centre Slot Stays Centred */
 .app-bar {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
     align-items: center;
     column-gap: 16px;
-    padding-inline: 8px;
 }
 
     /* With No Centre, Each End Still Keeps Its Side */
@@ -104,12 +109,11 @@ body {
 /* Scaled 1080p Screens Get A Slimmer Frame */
 @media (max-width: 1440px) {
     :root {
-        --nav-width: 200px;
         --page-gutter: 20px;
     }
 }
 
-/* Popovers Open And Close In The Crossfades' Time */
+/* Popovers Open In The Crossfades' Time, Script Fades Them Out */
 .mud-popover {
     transition-duration: var(--fade-time) !important;
 }
@@ -136,10 +140,10 @@ body {
         background-color: var(--row-hover) !important;
     }
 
-    /* The Submenu Arrow Drawn Rounded, Like Every Other Icon */
-    .mud-menu-submenu-icon path:first-child {
-        d: path("M11.71 15.29l2.59-2.59c.39-.39.39-1.02 0-1.41L11.71 8.7c-.63-.62-1.71-.18-1.71.71v5.17c0 .9 1.08 1.34 1.71.71z");
-    }
+/* Rows, Menu Items And Tabs Darken In The Hover's Time */
+:is(.mud-list-item-clickable, .mud-menu-item, .mud-tab) {
+    transition: background-color var(--quick);
+}
 
 /* Thin Scrollbars With No Arrows, Like The Rest Of Windows */
 ::-webkit-scrollbar {
@@ -208,12 +212,12 @@ body {
     }
 
 /* A Pick Is Tonal Blue, Its Width Unchanged */
-.mud-button-root[aria-pressed="true"]:not(.mud-picker-calendar-day) {
+.mud-button-root[aria-pressed="true"] {
     background-color: var(--tonal-info);
     color: var(--mud-palette-info);
 }
 
-    .mud-button-root[aria-pressed="true"]:not(.mud-picker-calendar-day):is(:hover, :focus-visible, :active) {
+    .mud-button-root[aria-pressed="true"]:is(:hover, :focus-visible, :active) {
         background-color: var(--tonal-info-hover);
     }
 
@@ -256,23 +260,26 @@ body {
 
 /* Content Scrolls To The Window's Edges, Shadows Kept Clear */
 .page-scroll {
-    margin: -8px calc(-1 * var(--page-gutter)) calc(-1 * var(--page-bottom)) -16px;
-    padding: 8px calc(var(--page-gutter) - var(--scrollbar-width)) var(--page-bottom) 16px;
+    /* Below A Header, It Takes The Room Left */
+    flex: 1 1 0;
+    min-height: 0;
+    margin: -8px calc(-1 * var(--page-gutter)) calc(-1 * var(--page-bottom));
+    padding: 8px calc(var(--page-gutter) - var(--scrollbar-width)) var(--page-bottom) var(--page-gutter);
     overflow-y: auto;
     scrollbar-gutter: stable;
 }
 
-    /* Below A Header, A Page's Scroll Takes The Room Left */
-    .page-scroll {
-        flex: 1 1 0;
-        min-height: 0;
-    }
+/* Until It Scrolls, Its First Panel's Shadow Has Room Above */
+.scroll-header:not([data-scrolled]) > .page-scroll {
+    margin-top: -24px;
+    padding-top: 24px;
+}
 
-/* Into Both Gutters, With Room Under Its Buttons */
+    /* Into Both Gutters, With Room Under Its Buttons */
     .scroll-header > .header-row {
         position: relative;
-        margin-inline: -16px calc(-1 * var(--page-gutter));
-        padding: 0 var(--page-gutter) 8px 16px;
+        margin-inline: calc(-1 * var(--page-gutter));
+        padding: 0 var(--page-gutter) 8px;
     }
 
         /* The App Bar's Drop, Under The Bottom Edge Only */
@@ -283,34 +290,16 @@ body {
             z-index: 2;
             inset: 0;
             clip-path: inset(0 0 -32px);
-            /* Fades In At The Left, Unclipped So Its Shadow Shows */
-            mask-image: linear-gradient(to right, transparent, #000 48px);
-            mask-clip: no-clip;
             box-shadow: var(--mud-elevation-25);
             opacity: 0;
             pointer-events: none;
-            transition: opacity var(--quick);
+            transition: opacity var(--fade);
         }
 
 /* Shadowed Once Content Passes Under, Set By The Shared Script */
 .scroll-header[data-scrolled] > .header-row::after {
     opacity: 1;
 }
-
-/* Dialog Tables Scroll Inside A Box Rounded Like Fields */
-.mud-table.fit {
-    max-height: 50vh;
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--mud-default-borderradius);
-    overflow: hidden;
-}
-
-    .mud-table.fit > .mud-table-container {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: auto;
-    }
 
 /* A Closed Select Reads Like Its Item */
 .field-detail {
@@ -371,19 +360,6 @@ body {
         margin-inline: -9px;
     }
 
-/* Two Columns Side By Side At Every Window Width */
-.split {
-    --split-gap: 24px;
-    display: flex;
-    align-items: flex-start;
-    gap: var(--split-gap);
-}
-
-.main-panel {
-    flex: 1 1 0;
-    min-width: 0;
-}
-
 /* An Icon Over Its Word, Reaching Into The Gaps */
 .header-action {
     min-width: 56px;
@@ -410,18 +386,51 @@ body {
         background-color: color-mix(in srgb, var(--mud-palette-black) var(--row-hover-amount), var(--mud-palette-surface));
     }
 
-/* One Width, Its Shadow Over The Page's Headers */
-.nav-panel {
-    position: relative;
-    z-index: 4;
-    width: var(--nav-width);
-    flex-shrink: 0;
+/* Page Links In The App Bar, Tall As Its Buttons */
+.bar-navigation {
+    display: flex;
+    gap: 8px;
+    margin-inline-start: 8px;
 }
 
-/* Badges Lift Off Their Surface Like Chips */
+    .bar-navigation .mud-nav-link {
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 12px;
+        font-size: var(--mud-typography-button-size);
+        white-space: nowrap;
+    }
+
+        .bar-navigation .mud-nav-link .mud-nav-link-text {
+            margin: 0;
+        }
+
+        .bar-navigation .mud-nav-link .mud-nav-link-icon {
+            min-width: 0;
+        }
+
+/* Badges Lift Off Like Chips, Fading In As They Come */
 .mud-badge {
     box-shadow: var(--mud-elevation-1);
+    transition-duration: var(--fade-time);
+    animation: fade-in var(--fade);
 }
+
+/* Icons And Spinners Lift Softly, Even All Around */
+.mud-icon-root.mud-svg-icon,
+.mud-progress-circular-svg {
+    filter: drop-shadow(0 0 3px rgb(0 0 0 / 50%));
+}
+
+/* A Thicker Spinner Ring, Never Cut At Its Edge */
+.mud-progress-circular-svg {
+    overflow: visible;
+}
+
+    .mud-progress-circular-svg .mud-progress-circular-circle {
+        stroke-width: 4;
+    }
 
 /* A Real Size Thumb, A Scaled One Rasterizes Lopsided */
 .mud-slider.mud-slider-medium .mud-slider-input::-webkit-slider-thumb {
@@ -444,6 +453,17 @@ body {
 /* A Held Or Focused Thumb Rings In The Tonal Blue */
 .mud-slider.mud-slider-info .mud-slider-input:is(:active, :focus-visible)::-webkit-slider-thumb {
     box-shadow: 0 0 0 8px var(--tonal-info);
+}
+
+/* A Thumb's Ring Comes In The Hover's Time */
+.mud-slider .mud-slider-input::-webkit-slider-thumb {
+    transition: box-shadow var(--quick);
+}
+
+/* Tall As A Field, So Every Title Sits Alike */
+.header-row {
+    box-sizing: content-box;
+    min-height: var(--field-height);
 }
 
 /* Header Actions Keep One Line, Only The Title Gives Way */
@@ -530,8 +550,8 @@ body {
 .update-dot .mud-menu-item-text::after {
     content: "";
     display: inline-block;
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     margin-left: 4px;
     border-radius: var(--radius-pill);
     background-color: var(--mud-palette-error);
@@ -569,7 +589,8 @@ body {
 .mud-tooltip.mud-tooltip-default {
     width: max-content;
     max-width: 320px !important;
-    padding: 6px 10px;
+    /* Six Above And Below Makes A Small Button's 32 */
+    padding: 6px 12px;
     border-radius: var(--radius-inner);
     background-color: var(--lifted-surface);
     color: var(--mud-palette-text-primary);
@@ -582,9 +603,8 @@ body {
         border-color: var(--lifted-surface) transparent transparent transparent;
     }
 
-/* Tooltips Step Aside While A Menu Or Form Is Open */
-.mud-popover-provider:has(.mud-popover-open .mud-menu-list, .mud-popover-open.form-popover)
-    .mud-tooltip {
+/* Tooltips Step Aside For A Menu, Not A Form */
+.mud-popover-provider:has(.mud-popover-open .mud-menu-list) .mud-tooltip {
     visibility: hidden;
 }
 
@@ -617,13 +637,6 @@ body {
         color: inherit;
         margin-left: 8px;
     }
-
-/* Keyboard Focus Shows Wherever Focus Lands, Key Picking Too */
-[data-keyclick]:focus-visible,
-.mud-button-root.waiting {
-    outline: 2px solid var(--mud-palette-info);
-    outline-offset: 2px;
-}
 
 /* Moved Inside The Window, Tooltips Still Point At Buttons */
 .mud-tooltip {
@@ -660,11 +673,6 @@ body {
 .mud-snackbar {
     box-shadow: var(--mud-elevation-4);
 }
-
-    /* A Blurred Snackbar Takes The Glass Blur */
-    .mud-snackbar.mud-snackbar-blurred {
-        backdrop-filter: var(--glass-blur);
-    }
 
 /* Snackbars And Notices: One Dark Fill, Coloured By Severity */
 .mud-snackbar[class*="mud-alert-filled-"],
@@ -707,8 +715,13 @@ body {
     transition: background-color var(--quick);
 }
 
+    /* Lone Chips Fade In, Those On A Picture Come Along */
+    .mud-chip:not(.picture-chips .mud-chip) {
+        animation: fade-in var(--fade);
+    }
+
     .mud-chip .mud-chip-icon {
-        margin-inline-end: 6px;
+        margin-inline-end: 8px;
     }
 
     /* The Record Dot Pulses Every Two Seconds, Stepped */
@@ -726,6 +739,15 @@ body {
     background-color: var(--grip);
 }
 
+/* Thumb Slides And Recolours, Its Ring Takes The Hover's Time */
+.mud-button-root.mud-switch-base {
+    transition: transform var(--fade), background-color var(--quick);
+}
+
+    .mud-switch-base .mud-switch-thumb-medium {
+        transition: background-color var(--fade);
+    }
+
 /* No Material Ripple, Buttons Fade Their Colour Instead */
 .mud-ripple-effect {
     display: none !important;
@@ -735,6 +757,17 @@ body {
 .mud-button-root {
     white-space: nowrap;
     transition: background-color var(--quick), color var(--quick), opacity var(--quick);
+}
+
+/* One Icon Size, Chips Smaller And Header Actions Larger */
+:is(.mud-button-icon-size-small, .mud-button-icon-size-medium) > *:first-child,
+:is(.mud-menu-item, .mud-tab, .mud-nav-link, .mud-input-adornment) .mud-icon-root {
+    font-size: var(--icon-size);
+}
+
+/* Items Without An Icon Still Line Up With The Rest */
+.mud-menu-list:has(.mud-menu-item-icon) .mud-menu-item:not(:has(.mud-menu-item-icon)) .mud-menu-item-text {
+    margin-inline-start: calc(var(--icon-size) + 12px);
 }
 
 /* Small Buttons Keep Their Padding, Not Their Smaller Text */
@@ -795,16 +828,10 @@ body {
     transition-duration: var(--fade-time);
 }
 
-/* Unfolding Parts Take The Move */
-:where(.mud-collapse-container, .mud-expand-panel, .mud-expand-panel-header, .mud-expand-panel-icon, .mud-nav-link-expand-icon, .mud-chip-close-button) {
-    transition-duration: var(--move-time) !important;
-    transition-timing-function: ease-out !important;
-}
-
 /* Dialogs And Their Scrim Appear In The Fade */
 :where(.mud-dialog, .mud-overlay-scrim) {
     animation-duration: var(--fade-time) !important;
-    animation-timing-function: ease-out !important;
+    animation-timing-function: var(--ease) !important;
 }
 
 /* The Scroll To Top Button Fades Both Ways, No Spin */
@@ -834,7 +861,7 @@ body {
 
 /* A Quick Step Shows No Notice, Like Quick Loads */
 .mud-alert.delayed {
-    animation: appear var(--fade) 300ms backwards;
+    animation: appear var(--fade) var(--wait-time) backwards;
 }
 
 /* What Goes Fades Out The Way It Came */
@@ -846,6 +873,13 @@ body {
     to {
         opacity: 0;
     }
+}
+
+/* Closed Dialogs And Popovers Stay For Their Fade Alone */
+.leaving,
+.leaving * {
+    animation: none !important;
+    pointer-events: none !important;
 }
 
 /* Stepped, A Smooth Fade Cost 30% Of A Core */
@@ -885,12 +919,10 @@ body {
     animation: fade-in var(--fade);
 }
 
-/* Swaps Blend As Quickly As Everything Else */
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-    animation-duration: var(--fade-time);
-}
+    /* A Picked Tab's Panel Has No Box, Its Children Fade */
+    .mud-tab-panel-active > * {
+        animation: fade-in var(--fade);
+    }
 
 @keyframes fade-in {
     from {
@@ -898,9 +930,19 @@ body {
     }
 }
 
-/* Quick Loads Show No Spinner, A Pressed Button's Does */
-.mud-progress-circular:not(.button-spinner) .mud-progress-circular-svg {
-    animation: fade-in var(--fade) 300ms backwards;
+/* Quick Loads Hide Spinners, Pressed Buttons Show Theirs At Once */
+.mud-progress-circular .mud-progress-circular-svg {
+    animation: fade-in var(--fade) var(--wait-time) backwards;
+}
+
+    .mud-button-root .mud-progress-circular .mud-progress-circular-svg {
+        animation-delay: 0ms;
+    }
+
+/* MudBlazor's Wave Is Black And Late, Unseen On Dark */
+.mud-skeleton-wave::after {
+    background: linear-gradient(90deg, transparent, var(--mud-palette-skeleton), transparent);
+    animation-delay: 0s;
 }
 
 /* When Windows Shows No Animations, Neither Does The App */
@@ -908,13 +950,14 @@ body {
     .appear,
     .mud-alert,
     .mud-alert.delayed,
+    .mud-badge,
+    .mud-chip:not(.picture-chips .mud-chip),
     .mud-chip.recording .mud-chip-icon,
     .leave,
     .fade-in,
     .page > *,
-    ::view-transition-group(*),
-    ::view-transition-old(*),
-    ::view-transition-new(*) {
+    .mud-tab-panel-active > *,
+    .mud-skeleton-wave::after {
         animation: none;
     }
 
@@ -924,7 +967,7 @@ body {
     }
 
     /* Still Hidden 300 Ms, Then Shown Without A Fade */
-    .mud-progress-circular:not(.button-spinner) .mud-progress-circular-svg {
+    .mud-progress-circular .mud-progress-circular-svg {
         animation-duration: 1ms;
     }
 
@@ -948,7 +991,7 @@ body {
 /* Alerts Read At Body Size, Centred Like The Save Button */
 .mud-alert .mud-alert-message {
     flex: 1;
-    padding-inline: 28px;
+    padding-inline: calc(var(--icon-size) + 8px);
     font-size: var(--mud-typography-body2-size);
     line-height: var(--mud-typography-body2-lineheight);
     text-align: center;
@@ -968,8 +1011,8 @@ body {
     }
 
         .mud-alert .mud-alert-icon svg {
-            width: 20px;
-            height: 20px;
+            width: var(--icon-size);
+            height: var(--icon-size);
         }
 
 /* Fields Sit Inset At Row Size, Blue Edge On Focus */
@@ -1035,20 +1078,20 @@ body {
     min-width: initial !important;
 }
 
+/* A Tab Bar Rounds Like A Panel, End Tabs Too */
+.mud-tabs-tabbar.mud-tabs-rounded {
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+}
+
 /* A Spinner Replaces A Button's Icon, As Specific As MudBlazor */
 .mud-progress-circular.button-spinner {
     /* A Block, Or Its Text Line Grows The Button */
     display: block;
-    width: 20px;
-    height: 20px;
+    width: var(--icon-size);
+    height: var(--icon-size);
     color: inherit;
 }
-
-    /* Small Buttons Hold 18 Px Icons */
-    .mud-button-icon-size-small .button-spinner {
-        width: 18px;
-        height: 18px;
-    }
 
 /* Search Spinners Show At Once, In The Clear Button's Place */
 .mud-autocomplete--with-progress:has(.progress-indicator-circular) .mud-input-clear-button {
@@ -1096,16 +1139,11 @@ body {
     border-top: 1px solid var(--mud-palette-lines-default);
 }
 
-/* A Filter's Rows Scroll, A Fixed Option Heads Them */
+/* A Filter's Rows Scroll */
 .filter-list {
     max-height: 280px;
     padding: 4px 12px 8px;
     overflow-y: auto;
-}
-
-.filter-option {
-    padding: 4px 12px;
-    border-bottom: 1px solid var(--mud-palette-lines-default);
 }
 
 /* Each Row's Count Sits Greyed On The Right */

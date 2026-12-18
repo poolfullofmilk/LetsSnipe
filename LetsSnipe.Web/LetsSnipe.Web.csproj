@@ -4,7 +4,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>LetsSnipe.Web</RootNamespace>
-        <Version>1.37</Version>
+        <Version>1.38</Version>
         <ServerGarbageCollection>false</ServerGarbageCollection>
         <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
         <TieredPGO>false</TieredPGO>
@@ -24,8 +24,8 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Azure.Communication.Email" Version="1.1.0" />
-        <PackageReference Include="MudBlazor" Version="9.15.0" />
-        <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
+        <PackageReference Include="MudBlazor" Version="9.16.0" />
+        <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
     </ItemGroup>
     <ItemGroup Condition="'$(Configuration)' == 'Debug'">
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
