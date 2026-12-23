@@ -41,6 +41,8 @@ public sealed record KakeraBook
         + (LevelOf(Badge.Ruby) == s_numerals.Length - 1 ? 2 : 0)
         + (Floors?.Contains(11) == true ? 1 : 0);
 
+    public bool RefillsPower => Badges is null || LevelOf(Badge.Gold) == s_numerals.Length - 1;
+
     public static string Numeral(int level)
     {
         return s_numerals[Math.Clamp(level, 0, s_numerals.Length - 1)];
@@ -100,7 +102,9 @@ public sealed record KakeraBook
         var day = new DateOnly(2026, 12, 12);
         var gained = book.Gained(KakeraSource.MkRolls, 100, day)
             .Gained(KakeraSource.MkRolls, 50, day);
-        return new KakeraBook().Next is null
+        return new KakeraBook() is { Next: null, RefillsPower: true }
+            && !book.RefillsPower
+            && (book with { Badges = new() { [Badge.Gold] = new(4, null) } }).RefillsPower
             && book.MoreRolls == 1
             && (book with { Floors = [10, 11] }).MoreRolls == 2
             && book.Has(new("Sapphire I", "$sapphire", 5000, Badge: Badge.Sapphire, Level: 1))

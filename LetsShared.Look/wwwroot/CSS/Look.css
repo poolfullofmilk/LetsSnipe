@@ -125,6 +125,28 @@ body {
 
 @supports (-webkit-touch-callout: none) {
     @media (display-mode: standalone) {
+        * {
+            touch-action: pan-x pan-y;
+        }
+
+        body {
+            -webkit-user-select: none;
+        }
+
+        pre {
+            -webkit-user-select: text;
+        }
+
+        :is(a, img) {
+            -webkit-touch-callout: none;
+            -webkit-user-drag: none;
+        }
+
+        :is(a, button):active {
+            filter: brightness(0.85);
+            transition: filter var(--quick) 80ms;
+        }
+
         :is(html, body):has(.mud-layout) {
             background-color: var(--bar-on-page);
             overscroll-behavior-y: none;

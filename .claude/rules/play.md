@@ -40,7 +40,7 @@ Mudae's side of every rule is in `mudae.md`.
 - Below green a click needs half cost, power that would pass 100% within the hour, or for teal a waiting `$dk`.
 - A green or better short of power waits while the card is open, else spends the `$dk` mid batch on an own roll.
 - Power is tracked to the second because Mudae shows it rounded down. A click takes its cost when chosen and gets it back on a `(Free)` payout.
-- The loop takes every `$dk` for a refill, though the wiki gives that to Gold IV. `UpgradePlanner` counts it only there.
+- A `$dk` refills power only with Gold IV, and is taken for a refill while the badges are still unknown (`RefillsPower`).
 - A hand click that paid costs the full rate, a known limit.
 
 ## Upgrades And Divorces

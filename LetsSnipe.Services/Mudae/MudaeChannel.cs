@@ -1023,7 +1023,10 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task UseDailyKakeraAsync(bool forClick, CancellationToken cancellationToken)
     {
-        if ((!forClick && !agent.Status.DailyKakeraFull) || !agent.TryTakeDailyKakera())
+        if (
+            !(forClick ? agent.Kakera.RefillsPower : agent.Status.DailyKakeraFull)
+            || !agent.TryTakeDailyKakera()
+        )
         {
             return;
         }
@@ -1056,13 +1059,21 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        var now = DateTimeOffset.UtcNow;
-        Update(status => status.Refilled(now));
+        RefillPower();
         Earn(KakeraSource.DailyKakera, gain, MudaeText.DailyKakeraTotal(reply!.Content));
         await RecordAsync(
             ActivityKind.Daily,
             $"Used $dk for {Formatter.FormatKakera(gain)}, {(forClick ? "Kakera Power Was Short" : "the Stock Was Full")}"
         );
+    }
+
+    private void RefillPower()
+    {
+        if (agent.Kakera.RefillsPower)
+        {
+            var now = DateTimeOffset.UtcNow;
+            Update(status => status.Refilled(now));
+        }
     }
 
     private async Task ReadSpiteWishesAsync(CancellationToken cancellationToken)
@@ -2135,7 +2146,8 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 lock (_gate)
                 {
                     var now = DateTimeOffset.UtcNow;
-                    var refillWaits = agent.Status.DailyKakeraStock > 0;
+                    var refillWaits =
+                        agent.Kakera.RefillsPower && agent.Status.DailyKakeraStock > 0;
                     if (
                         (!free && !Status.IsWorthClicking(color, halfCost, refillWaits, now))
                         || !Remember(_clickedButtons, button.CustomId)
@@ -2259,8 +2271,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task OnHandDailyKakeraAsync(int gain)
     {
-        var now = DateTimeOffset.UtcNow;
-        Update(status => status.Refilled(now));
+        RefillPower();
         agent.TryTakeDailyKakera();
         Earn(KakeraSource.DailyKakera, gain);
         await RecordAsync(

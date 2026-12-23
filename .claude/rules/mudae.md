@@ -21,7 +21,7 @@ Read from Mudae itself. Look here first, only what is missing needs Discord. Its
 | `$daily` | Stocks a rolls reset every 20 h, answers with a ✅ alone |
 | `$vote` | A rolls reset from top.gg every 12 h, by hand |
 | `$rolls` | Spends a stocked reset: rolls and `$mk` are full again. Stocked ones never expire |
-| `$dk`, `$dailykakera` | Kakera and a power refill, every 10 h with Player Premium, two at most (free: 20 h) |
+| `$dk`, `$dailykakera` | Kakera, and a power refill with Gold IV, every 10 h with Player Premium, two at most (free: 20 h) |
 | `$k`, `$kt` | Embeds: badges with next price and balance, tower level (`0` or an emoji such as `:tow1:`), price and a `☑️` per built floor. A locked badge reads `???` |
 | `$sapphire` and so on, `$build <floor>` | Buys. `$build` asks `(y/n/yes/no)` and says nothing after the `y`. Whether a badge asks was never seen |
 | `$mmnk=` | Own harem with values, without noted cards, 15 a page turned with the `wright` button. A key shows as `\| 🔑` |

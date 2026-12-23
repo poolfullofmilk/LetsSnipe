@@ -25,12 +25,14 @@ document.addEventListener("keydown", (event) => {
 });
 
 if (navigator.standalone) {
+    document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1, user-scalable=no";
+
     const stayDown = () => {
         if (scrollY < 0) scrollTo(0, 0);
     };
     stayDown();
     addEventListener("scroll", stayDown, { passive: true });
-    addEventListener("touchstart", () => removeEventListener("scroll", stayDown), { once: true, passive: true });
+    addEventListener("touchstart", () => removeEventListener("scroll", stayDown), { passive: true });
 }
 
 window.addEventListener(
