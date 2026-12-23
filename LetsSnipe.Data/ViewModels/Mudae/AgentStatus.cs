@@ -10,25 +10,20 @@ public sealed record AgentStatus
 
     public string? AvatarUrl { get; init; }
 
-    // Read From $overview, Zero Without Player Premium
     public int? PremiumTier { get; init; }
 
-    // Account Wide, Whichever Server They Are Used In
     public DateTimeOffset? DailyAt { get; init; }
     public int? RollsResetStock { get; init; }
     public DateTimeOffset? DailyKakeraAt { get; init; }
     public int? DailyKakeraStock { get; init; }
     public bool DailyKakeraFull { get; init; }
 
-    // The One Picked Server
     public ChannelStatus? Channel { get; init; }
 
-    // $dk Stocks One Every 10 Hours With Player Premium
     public TimeSpan DailyKakeraCooldown => TimeSpan.FromHours(PremiumTier > 0 ? 10 : 20);
 
     public AgentStatus AdvancedTo(DateTimeOffset now)
     {
-        // Ponytail: Docs Say Premium Holds 2, One Every 10h
         var capacity = PremiumTier > 0 ? 2 : 1;
         return
             DailyKakeraAt is { } readyAt

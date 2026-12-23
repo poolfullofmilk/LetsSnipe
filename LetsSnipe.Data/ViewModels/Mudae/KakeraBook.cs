@@ -16,34 +16,26 @@ public sealed record KakeraBook
 
     public int? Balance { get; init; }
 
-    // As $k Showed Them, A Locked One Is Missing
     public Dictionary<Badge, BadgeLevel>? Badges { get; init; }
 
-    // The Floors $kt Marks As Built
     public List<int>? Floors { get; init; }
     public int? TowerLevel { get; init; }
     public int? FloorPrice { get; init; }
     public DateTimeOffset? ReadAt { get; init; }
 
-    // A Purchase Mudae Refused Waits A Day
     public DateTimeOffset? NoBuyingUntil { get; init; }
 
-    // Today's Kakera By Where It Came From
     public DateOnly? EarnedOn { get; init; }
     public Dictionary<KakeraSource, int>? Earned { get; init; }
 
-    // Every Purchase Still Worth It, The Best One First
     public List<Upgrade>? Route { get; init; }
     public Upgrade? Next => Route?.FirstOrDefault();
 
-    // Hourly Rolls And How Many Were Claimed Cards With Kakera
     public int RollsSeen { get; init; }
     public int ClaimedSeen { get; init; }
 
-    // Low Cards Go Once A Day From Here
     public DateTimeOffset? DivorcedAt { get; init; }
 
-    // Sapphire, Ruby IV And Tower Floor 11 Give Rolls
     public int MoreRolls =>
         LevelOf(Badge.Sapphire)
         + (LevelOf(Badge.Ruby) == s_numerals.Length - 1 ? 2 : 0)
@@ -73,7 +65,6 @@ public sealed record KakeraBook
 
     public KakeraBook Saw(int rolls, int claimed)
     {
-        // Halved Once Long Enough, So Newer Rolls Weigh More
         var half = RollsSeen > MostRollsSeen ? 2 : 1;
         return this with
         {
@@ -89,7 +80,6 @@ public sealed record KakeraBook
 
     public KakeraBook Gained(KakeraSource source, int amount, DateOnly day)
     {
-        // Another Day Starts From Zero, The Balance Goes On
         var before = EarnedOnDay(day);
         var earned = new Dictionary<KakeraSource, int>(before)
         {
@@ -100,7 +90,6 @@ public sealed record KakeraBook
 
     private static bool SelfTestPasses()
     {
-        // Today's Kakera By Source, And What Is Already Bought
         var book = new KakeraBook
         {
             Balance = 6898,

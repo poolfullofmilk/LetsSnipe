@@ -10,18 +10,15 @@ namespace LetsSnipe.Web.Components.Shared.Status;
 
 public partial class AccountCard : LiveComponent
 {
-    // The Newest Claims, Today's Are Counted
     [Parameter]
     public IReadOnlyList<Claim>? Claims { get; set; }
 
-    // Its Times Read In Minutes, 15 Seconds Is Plenty
     protected override TimeSpan? TickEvery => TimeSpan.FromSeconds(15);
 
     private List<Stat> Stats
     {
         get
         {
-            // Account Wide Stocks In Minutes, Mudae's Own Precision
             var now = DateTimeOffset.UtcNow;
             var account = Agent.Status.AdvancedTo(now);
             var settings = Agent.Settings;

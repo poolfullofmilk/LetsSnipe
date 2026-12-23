@@ -18,7 +18,6 @@ public partial class MainLayout
 
     private Color ColorAt(string path)
     {
-        // The Current Page's Button Is Blue, Checked Each Page
         return string.Equals(
             Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0],
             path,

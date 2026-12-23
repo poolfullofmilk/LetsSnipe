@@ -14,86 +14,62 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 {
     private static readonly TimeSpan s_replyTimeout = TimeSpan.FromSeconds(8);
 
-    // Claims Stop Three Seconds Before The Card Closes
     private static readonly TimeSpan s_claimMargin = TimeSpan.FromSeconds(3);
 
-    // A Player's Roll Is Answered Within Seconds Or Never
     private static readonly TimeSpan s_rollReplyAge = TimeSpan.FromSeconds(15);
 
-    // Older Cards Came Replayed After A Reconnect, Long Closed
     private static readonly TimeSpan s_replayedAge = TimeSpan.FromMinutes(2);
 
-    // Others Get 8 To 15 Quiet Seconds Before It Speaks
     private static readonly TimeSpan s_shortestQuiet = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan s_longestQuiet = TimeSpan.FromSeconds(15);
 
-    // Alone Nobody Races, So Wishes Take Their Time
     private static readonly TimeSpan s_soloShortestClaim = TimeSpan.FromSeconds(1.8);
     private static readonly TimeSpan s_soloLongestClaim = TimeSpan.FromSeconds(9);
 
-    // Laying Low, Steals Wait Longer
     private static readonly TimeSpan s_layLowShortestClaim = TimeSpan.FromSeconds(2.5);
     private static readonly TimeSpan s_layLowLongestClaim = TimeSpan.FromSeconds(4.5);
     private static readonly TimeSpan s_longestQuietWait = TimeSpan.FromMinutes(2);
 
-    // Batches Start Two Minutes Before The Reset, Chat Or Not
     private static readonly TimeSpan s_latestRollStart = TimeSpan.FromMinutes(2);
 
-    // How Often The Loop Comes Round
     private static readonly TimeSpan s_longestSleep = TimeSpan.FromMinutes(60);
     private static readonly TimeSpan s_shortestSleep = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan s_resetMargin = TimeSpan.FromSeconds(5);
 
-    // Mudae's Minutes Round Up, One Minute Is Its Whole Error
     private static readonly TimeSpan s_rounding = TimeSpan.FromMinutes(1);
 
-    // Each Failed Round Waits Twice As Long, To Two Hours
     private static readonly TimeSpan s_retryDelay = TimeSpan.FromMinutes(2);
     private const int MostDoublings = 6;
 
-    // Rounds Without An Answer Before The Owner Reads It
     private const int FailuresToTell = 3;
 
-    // Timers And Lists Are Rechecked 20 To 28 Hours On
     private static readonly TimeSpan s_dailyLeast = TimeSpan.FromHours(20);
     private static readonly TimeSpan s_dailySpread = TimeSpan.FromHours(8);
 
-    // A Held Card Is Decided On Before Its Window Closes
     private static readonly TimeSpan s_closingTime = TimeSpan.FromSeconds(10);
 
-    // An Unsettled Claim Gets A $tu
     private static readonly TimeSpan s_claimSettleTime = TimeSpan.FromSeconds(30);
 
-    // A Tag This Soon After A Steal Gets A Reply
     private static readonly TimeSpan s_tagReplyWindow = TimeSpan.FromMinutes(5);
 
-    // A Wish Off A List Rereads It
     private static readonly TimeSpan s_wishlistRetry = TimeSpan.FromMinutes(1);
 
-    // Mudae Takes Any Emoji As A Claim
     private const string ClaimEmoji = "💖";
 
-    // Silent Rolls Before A Batch Stops, Ids Kept Before Forgetting
     private const int MissesBeforeGivingUp = 3;
     private const int RememberedIds = 1000;
 
-    // Rolls Stop At Mudae's Limit Reply Long Before This
     private const int MostHourlyRolls = 40;
 
-    // Mudae's Own Default Until Its Limit Reply Says Otherwise
     private const int UsualHourlyRolls = 10;
 
-    // A Claim's Worth Before Any Server Showed Its Cards
     private const int UsualClaimWorth = 300;
 
-    // Mudae Pays Within Seconds, Later Payouts Were By Hand
     private static readonly TimeSpan s_payoutWait = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan s_payoutArrives = TimeSpan.FromSeconds(2);
 
-    // Power Short By Seconds Is Waited For, Safely Past
     private static readonly TimeSpan s_powerMargin = TimeSpan.FromSeconds(1);
 
-    // Only Config Goes Private, Play Goes Where Everyone Sees It
     private static readonly HashSet<string> s_privateCommands =
     [
         "$settings",
@@ -102,29 +78,21 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         "$kt",
     ];
 
-    // Buttons On A $mk Card, Measured In A Solo Server
     private const double ButtonsPerMk = 1.4;
 
-    // One From $daily Every 20 Hours
     private const double RollsResetsPerDay = 1.2;
 
-    // A Claim Is Spent Before A Third Of The Rolls
     private const double RolledShare = 0.7;
 
-    // Ponytail: Low Claims Hold About Half The Value
     private const double DivorcedShare = 0.5;
 
-    // Mudae Names Every Card, So Groups Stay Short
     private const int MostDivorced = 20;
 
-    // Claimed Cards Among Rolls, Until This Server Showed Its Own
     private const double UsualClaimedShare = 0.02;
     private const int UsualRollsSeen = 200;
 
-    // Sapphire, Ruby IV And Tower Floor 11 Together
     private const int MostMoreRolls = 8;
 
-    // A Purchase Mudae Refused Is Tried Again Tomorrow
     private static readonly TimeSpan s_buyingRest = TimeSpan.FromDays(1);
     private static readonly TimeSpan s_kakeraRest = TimeSpan.FromDays(1);
 
@@ -138,80 +106,60 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
     private readonly HashSet<string> _clickedButtons = [];
     private readonly HashSet<string> _poweredButtons = [];
 
-    // Cards $mk Spawned, So Their Kakera Counts As Its
     private readonly HashSet<ulong> _mkCards = [];
     private readonly HashSet<ulong> _claimedMessages = [];
 
-    // Cards Still Free, Until Their Footer Names An Owner
     private readonly HashSet<ulong> _openCards = [];
     private readonly Dictionary<ulong, PendingClaim> _pendingClaims = [];
 
-    // The Last Best Roll's Batch, Should Someone Be Faster
     private (List<Roll> Rolled, int RollsToCome)? _lastBatch;
     private readonly SemaphoreSlim _wake = new(0);
 
-    // Who Rolled Each Card, For Kakera Added In An Edit
     private readonly Dictionary<ulong, ulong?> _rollers = [];
 
-    // Spited Wishes, And Cards Waiting On A Fresh List
     private readonly Dictionary<ulong, Wishlist> _spiteWishes = [];
     private readonly HashSet<ulong> _staleWishlists = [];
     private readonly List<Roll> _spiteMisses = [];
 
-    // Wished Yet Off A Fresh List: Series Wishes, Never Reread
     private readonly HashSet<(ulong Player, string Name)> _seriesWishes = [];
 
-    // How Long Each Claim Took To Reach Discord
     private readonly Dictionary<ulong, TimeSpan> _sentIn = [];
 
-    // Kakera Clicked Lately, Each Named When Mudae Pays Out
     private readonly List<Click> _clicks = [];
 
-    // One Command And Its Answer At A Time
     private readonly SemaphoreSlim _speaking = new(1, 1);
 
-    // Our Last Steal, Until A Tag Takes It
     private DateTimeOffset? _stoleAt;
 
-    // When To Look Again, And Whether $tu Goes Too
     private DateTimeOffset? _checkSoonAt;
     private bool _forceTimers = true;
     private volatile bool _rulesRead;
     private volatile bool _kakeraRead;
 
-    // An Unreadable $k Is Asked Once More, Then Daily
     private DateTimeOffset _kakeraRetryAt;
     private bool _kakeraFailed;
 
-    // Asked On The Dashboard, Done On The Next Round
     private volatile bool _rollNow;
     private volatile bool _divorceNow;
 
-    // Commands Mudae Refused In Private, Until Check Now
     private readonly HashSet<string> _refusedInPrivate = [];
 
-    // When Another Player Last Wrote Here, As Ticks
     private long _lastOtherTicks;
 
     public ChannelStatus Status { get; private set; } =
         new() { Server = server, RollSeed = Random.Shared.Next() };
 
-    // The Hours Whose Rest Was Logged And Whose Session Ran
     private long? _restLoggedFor;
     private long? _sessionRanFor;
 
-    // Renamed Live When The Server Is Picked Again
     private ServerChannel Server => Status.Server;
 
     public ulong ChannelId => Server.ChannelId;
 
-    // This Hour As The Settings Ask
     private RollPlan? Plan => Status.PlanRolls(agent.Settings.RollMode, agent.Settings.Mode);
 
-    // Others Only See Us In Hours We Are Around
     private bool Around => Plan is not { Away: true } && !agent.Asleep;
 
-    // Mudae's Default Of 30 Seconds Until $settings Is Read
     private TimeSpan ClaimWindow =>
         TimeSpan.FromSeconds(Status.Rules?.ClaimSeconds ?? 30) - s_claimMargin;
 
@@ -221,7 +169,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         var processing = ProcessIncomingAsync(cancellationToken);
         var failures = 0;
 
-        // Remembered Rules Always Hold, Checked Again After A Week
         var memory = agent.Memory;
         var rules = memory.Rules?.GetValueOrDefault(ChannelId);
         _rulesRead =
@@ -233,7 +180,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             Update(status => status with { Rules = rules });
         }
 
-        // One Seed For Good, A Restart Keeps Each Hour's Plan
         var seed = memory.RollSeed ?? Random.Shared.Next();
         if (memory.RollSeed is null)
         {
@@ -241,22 +187,18 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         }
 
         Update(status => status with { RollSeed = seed });
-        // An Unsettled Purchase Is Looked At Again
         _kakeraRead = agent.Kakera is { ReadAt: not null, NoBuyingUntil: null };
 
-        // A Book From Before Routes Gets One, Nothing Asked
         if (agent.Kakera is { Badges: not null, Route: null })
         {
             PlanUpgrades();
         }
 
-        // The Hourly Count Spares Rolling Into The Limit After Restarts
         if (memory.RollsPerHour?.GetValueOrDefault(ChannelId) is { } perHour and > 0)
         {
             Update(status => status with { RollsPerHour = perHour });
         }
 
-        // The Remembered Clock Gives Both Next Resets, Nothing Asked
         if (memory.ClaimResets is { } resets && resets.TryGetValue(ChannelId, out var clock))
         {
             var now = DateTimeOffset.UtcNow;
@@ -269,7 +211,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             );
         }
 
-        // Fresh Remembered Timers Spare The $tu A Start Would Send
         if (
             memory.Timers is { } saved
             && saved.ChannelId == ChannelId
@@ -285,7 +226,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             }
         }
 
-        // Remembered Wishlists Spare A $wl After Each Restart
         lock (_gate)
         {
             foreach (var (playerId, list) in memory.Wishlists?.GetValueOrDefault(ChannelId) ?? [])
@@ -309,7 +249,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
             try
             {
-                // A Silent Mudae Counts As Failing, So Retries Slow Down
                 if (await CycleAsync(cancellationToken))
                 {
                     failures = 0;
@@ -332,7 +271,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                // Timeouts Too, Logged Once Per Failure Streak
                 if (failures++ == 0)
                 {
                     await RecordAsync(
@@ -345,7 +283,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 Update(status => status with { IsChecking = false });
             }
 
-            // A Silent Mudae Is Left Alone Until The Retry
             await WaitForNextRunAsync(
                 failures > 0 ? DateTimeOffset.UtcNow + RetryDelay(failures) : NextRunAt(),
                 cancellationToken
@@ -358,13 +295,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task<bool> CycleAsync(CancellationToken cancellationToken)
     {
-        // A Press Counts Once, Never Kept For A Later Round
         var rollNow = _rollNow;
         _rollNow = false;
         var divorceNow = _divorceNow;
         _divorceNow = false;
 
-        // Restricted Or Asleep Sends Nothing, Timers Keep Ticking
         if (agent.SendsNothing)
         {
             var at = DateTimeOffset.UtcNow;
@@ -373,10 +308,8 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return true;
         }
 
-        // Spited Wishlists Come First, A Waiting Card May Need One
         await ReadSpiteWishesAsync(cancellationToken);
 
-        // $tu At Once Only When Asked Or A Reset Unknown
         bool forced;
         lock (_gate)
         {
@@ -402,7 +335,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             await DivorceLowAsync(now: true, cancellationToken);
         }
 
-        // Like A Player Online: Chores And Rolls Once An Hour
         var settings = agent.Settings;
         var plan = Plan;
         var canRoll =
@@ -419,7 +351,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             await RecordAsync(ActivityKind.Roll, "Rested This Hour, Laying Low");
         }
 
-        // Unknown Hours Go At Once, Resting And Night Ones Never
         var session =
             rollNow
             || plan is not { } due
@@ -429,7 +360,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return true;
         }
 
-        // The Day's Drift Check Rides Along, At A Random Hour
         if (
             !urgent
             && Status.CheckedAt is { } checkedAt
@@ -440,7 +370,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return false;
         }
 
-        // Counted Once Mudae Answers, So A Retry Still Rolls
         _sessionRanFor = plan?.Hour;
 
         if (settings.KakeraAndDailies)
@@ -448,7 +377,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             await UseDailyKakeraAsync(forClick: false, cancellationToken);
         }
 
-        // A Rolls Reset Every 20 Hours, Mudae Only Reacts
         if (
             settings.KakeraAndDailies
             && agent.TryTakeDaily()
@@ -467,7 +395,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             await ReadKakeraAsync(cancellationToken);
         }
 
-        // Newer Cards And Settings Count, A Purchase On Hold Stays
         if (agent.Kakera is { Badges: not null } book && !(book.NoBuyingUntil > now))
         {
             PlanUpgrades();
@@ -487,13 +414,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task<bool> CheckAllAsync(CancellationToken cancellationToken)
     {
-        // $tu First, So A Silent Mudae Hears Nothing Else
         if (await AskTimersAsync(cancellationToken) is not { } timers)
         {
             return false;
         }
 
-        // Rules And Premium Due Are Asked Only Beside It
         if (agent.PremiumStale)
         {
             await ReadPremiumAsync(cancellationToken);
@@ -509,7 +434,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             await ReadKakeraAsync(cancellationToken);
         }
 
-        // Read Last, The Rules Say On Which Minute Resets Land
         ApplyTimers(timers);
         return true;
     }
@@ -521,7 +445,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private static TimeSpan RetryDelay(int failures)
     {
-        // Never On The Exact Minute, Like Someone Trying Again
         var delay = s_retryDelay * Math.Pow(2, Math.Clamp(failures - 1, 0, MostDoublings));
         return Chance.Between(delay, delay * 1.5);
     }
@@ -551,7 +474,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private DateTimeOffset NextRunAt()
     {
-        // Every Timer Wakes The Loop, So The Card Stays True
         var now = DateTimeOffset.UtcNow;
         DateTimeOffset?[] times =
         [
@@ -570,7 +492,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     public void CheckEverything()
     {
-        // Check Now Reads Everything Again, The Private Channel Included
         _rulesRead = false;
         _kakeraRead = false;
         _kakeraRetryAt = default;
@@ -605,7 +526,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     public void RequestCheck(DateTimeOffset at, bool forceTimers = true)
     {
-        // A Wake Is Kept Until The Loop Waits, Never Lost
         lock (_gate)
         {
             _checkSoonAt = _checkSoonAt is { } soon && soon < at ? soon : at;
@@ -665,7 +585,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task<DiscordMessage?> AskTimersAsync(CancellationToken cancellationToken)
     {
-        // Only Our Own $tu By Name, Others Ask There Too
         var reply = await CommandAsync(
             "$tu",
             (message, _) =>
@@ -684,7 +603,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void ReadTimers(DiscordMessage message)
     {
-        // A $tu Typed By Hand Is Read Too, Nothing Sent
         if (message.IsEdit || !MudaeText.IsTimers(message.Content))
         {
             return;
@@ -697,13 +615,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Another Player's $tu Still Tells The Server Wide Resets
         LearnClock(message, timers.ClaimResetMinutes, timers.RollsResetMinutes);
     }
 
     private void LearnClock(DiscordMessage message, int? claimMinutes, int? rollsMinutes)
     {
-        // Fills Only Unknown Resets, A Known Clock Already Agrees
         var claimResetAt = Clocked(ResetAt(message, claimMinutes), claim: true);
         var rollsResetAt = Clocked(ResetAt(message, rollsMinutes), claim: false);
         var filled = Status.ClaimResetAt is null ? claimResetAt : null;
@@ -719,7 +635,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void WakeAtReset(DateTimeOffset? resetAt)
     {
-        // A Reset Learned Mid Wait Wakes The Loop On Time
         if (resetAt is { } at)
         {
             RequestCheck(at + s_resetMargin, forceTimers: false);
@@ -748,7 +663,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 OwnPowerCost = timers.OwnPowerCost ?? status.OwnPowerCost,
             };
 
-            // Power From Its Line, Else From How Long Clicks Wait
             return timers.Power is { } power ? status.ReadPower(power, now)
                 : timers.KakeraReactMinutes is { } wait ? status.WaitingForPower(wait, now)
                 : status;
@@ -769,7 +683,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             agent.UpdateKakera(ChannelId, book => book with { Balance = balance });
         }
 
-        // More Left Than Known Means More An Hour Now
         if (timers.RollsLeft is { } left && left > Status.RollsPerHour)
         {
             RememberRollsPerHour(left);
@@ -778,7 +691,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private DateTimeOffset? ResetAt(DiscordMessage reply, int? minutes)
     {
-        // Minutes Round Up, The Reset Lands On The Server's Minute
         if (minutes is not { } wait)
         {
             return null;
@@ -810,7 +722,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return false;
         }
 
-        // $k Tells The Badges And Prices, $kt The Tower's
         var page = await AloneAsync(
             () =>
                 CommandAsync(
@@ -832,7 +743,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 cancellationToken
             );
 
-        // A Tower Never Seen May Be Locked, Badges Go On
         var before = agent.Kakera;
         if (
             page is null
@@ -860,14 +770,12 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         _kakeraRead = true;
         _kakeraFailed = false;
 
-        // Upgrades Bought Since Give More Rolls An Hour
         var more = agent.Kakera.MoreRolls - before.MoreRolls;
         if (before.Badges is not null && more > 0 && Status.RollsPerHour is { } perHour)
         {
             RememberRollsPerHour(perHour + more);
         }
 
-        // Tried But Not Yet Seen, Mudae's Own Pages Tell
         if (before is { NoBuyingUntil: not null, Next: { } tried } && agent.Kakera.Has(tried))
         {
             agent.UpdateKakera(ChannelId, book => book with { NoBuyingUntil = null });
@@ -880,7 +788,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void PlanUpgrades()
     {
-        // What This Server, This Player And This Mode Bring In
         var settings = agent.Settings;
         var play = settings.Mode;
         var premium = agent.Memory.PremiumTier ?? 0;
@@ -952,7 +859,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task DivorceLowAsync(bool now, CancellationToken cancellationToken)
     {
-        // Daily Or On Divorce Now, The First Only Pressed
         var settings = agent.Settings;
         var at = DateTimeOffset.UtcNow;
         var last = agent.Kakera.DivorcedAt;
@@ -966,7 +872,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Marked First, So A Failure Waits A Day
         agent.UpdateKakera(ChannelId, book => book with { DivorcedAt = at });
         var owner = agent.Gateway.UserName;
         var harem = await AloneAsync(
@@ -989,7 +894,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Notes And Keys Keep A Card, Mudae Names Them Itself
         var low = harem
             .Where(card => card.Kakera < settings.DivorceKakera && !card.Name.Contains('$'))
             .Chunk(MostDivorced);
@@ -1020,7 +924,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                     cancellationToken
                 );
 
-                // A Yes Only To These Cards, Anything Else No
                 if (reply is null || !MudaeText.AsksToDivorce(reply, names))
                 {
                     agent.Logger.LogWarning(
@@ -1052,7 +955,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return false;
         }
 
-        // Premium's Few Percent More Come With The Next $tu
         var worth = cards.Sum(card => card.Kakera);
         Earn(KakeraSource.Divorces, worth);
         await RecordAsync(
@@ -1064,7 +966,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task BuyUpgradeAsync(CancellationToken cancellationToken)
     {
-        // One A Session, Only With Its Whole Price In Hand
         var before = agent.Kakera;
         if (
             !agent.Settings.BuyUpgrades
@@ -1076,7 +977,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Never Tried Twice A Day, Whatever Mudae Answers
         agent.UpdateKakera(ChannelId, book =>
             book with
             {
@@ -1093,7 +993,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                     cancellationToken
                 );
 
-                // Never A Yes To More Than Planned
                 return question is not null
                     && !(MudaeText.AskedPrice(question) > price)
                     && await SendAsync("y", cancellationToken, quiet: false);
@@ -1101,7 +1000,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             cancellationToken
         );
 
-        // Unheard, The Next Session Looks Again
         if (!await ReadKakeraAsync(cancellationToken))
         {
             _kakeraRead = false;
@@ -1117,7 +1015,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // A Click May Cost Less Power Now
         if (await AskTimersAsync(cancellationToken) is { } timers)
         {
             ApplyTimers(timers);
@@ -1126,13 +1023,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task UseDailyKakeraAsync(bool forClick, CancellationToken cancellationToken)
     {
-        // Kept For A Click Short Of Power, Unless Full
         if ((!forClick && !agent.Status.DailyKakeraFull) || !agent.TryTakeDailyKakera())
         {
             return;
         }
 
-        // Its Reply Names Nobody, Only One Answering Ours Counts
         Task<DiscordMessage?> AskAsync(string text, bool first) =>
             WaitForAsync(
                 (message, sender) =>
@@ -1155,7 +1050,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             cancellationToken
         );
 
-        // Refused Or Unheard, The Next $tu Tells What Is Left
         if (MudaeText.DailyKakeraGain(reply?.Content) is not { } gain)
         {
             RequestCheck(DateTimeOffset.UtcNow + s_retryDelay);
@@ -1173,7 +1067,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task ReadSpiteWishesAsync(CancellationToken cancellationToken)
     {
-        // Read By Id In Private, Nobody Tagged Or Watching
         var settings = agent.Settings;
         if (!settings.Snipes || Server.PrivateChannelId is not { } privateId)
         {
@@ -1210,7 +1103,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             {
                 _staleWishlists.Remove(playerId);
 
-                // A Silent Mudae Keeps The Old List Until Next Due
                 wishlist = _spiteWishes[playerId] = new(
                     names ?? _spiteWishes.GetValueOrDefault(playerId)?.Names ?? [],
                     DateTimeOffset.UtcNow
@@ -1237,7 +1129,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             });
         }
 
-        // Waiting Cards Are Claimed If Still Open
         List<Roll> misses;
         lock (_gate)
         {
@@ -1257,7 +1148,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 continue;
             }
 
-            // Still Off The Fresh List, So Next Rolls Ask Nothing
             lock (_gate)
             {
                 Cap(_seriesWishes);
@@ -1291,7 +1181,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return null;
         }
 
-        // Never Read Publicly, So A Refusal Waits For Check Now
         if (MudaeText.IsRestricted(page.Content))
         {
             await NoteRefusedAsync("$wl");
@@ -1312,7 +1201,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return null;
         }
 
-        // Long Lists Run Over Pages, Turned By Mudae's Arrow
         List<T> items = [.. read(page) ?? []];
         while (
             MudaeText.PageOf(page?.Embed?.FooterText) is { } at
@@ -1334,7 +1222,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 cancellationToken
             );
 
-            // A Page That Never Came Keeps The Old List
             if (page is null)
             {
                 return null;
@@ -1348,12 +1235,10 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task RollAsync(bool rollNow, CancellationToken cancellationToken)
     {
-        // Every Roll While The Claim Is Open, $mk Every Hour
         List<Roll> rolled = [];
         await RollBatchAsync(rolled, startsBatch: true, StockedRolls, cancellationToken);
         ClaimBest(rolled, LaterRolls + StockedRolls);
 
-        // The Final Hour Found Nothing, So A Stocked Reset Goes
         if (
             Status.CanClaim == true
             && HoursToCome == 0
@@ -1367,7 +1252,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         {
             var before = rolled.Count;
 
-            // Mudae Refills $mk Along With The Rolls
             Update(status =>
                 status with
                 {
@@ -1391,7 +1275,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Hourly Rolls Show How Often This Server's Claimed Cards Come
         List<RolledCard> hourly;
         lock (_gate)
         {
@@ -1407,7 +1290,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             book.Saw(hourly.Count, hourly.Count(card => card.IsClaimed))
         );
 
-        // Only Free Cards Count, $mk Spawns On Claimed Ones
         var claimable = rolled.Where(roll => !roll.Card.IsClaimed).ToList();
         RememberValues(claimable);
         var how = rollNow ? " on Roll Now" : "";
@@ -1436,13 +1318,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private int LaterRolls => (HoursToCome ?? 0) * (Status.RollsPerHour ?? UsualHourlyRolls);
 
-    // A New Server Borrows Another's Values At First
     private List<int>? CardValues =>
         agent.Memory.CardValues is not { } known ? null
         : known.GetValueOrDefault(ChannelId) is { Count: >= Odds.FewestValues } own ? own
         : known.Values.MaxBy(values => values.Count);
 
-    // One Stocked Reset Counts As Rolls To Come
     private int StockedRolls =>
         agent.Settings.KakeraAndDailies && agent.Status.RollsResetStock > 0
             ? Status.RollsPerHour ?? UsualHourlyRolls
@@ -1450,7 +1330,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void ClaimBest(List<Roll> rolled, int rollsToCome, bool closing = false)
     {
-        // Taken Cards Are Out, Someone May Have Been Faster
         var now = DateTimeOffset.UtcNow;
         Roll? best;
         lock (_gate)
@@ -1462,7 +1341,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 .MaxBy(roll => roll.Card.Kakera);
         }
 
-        // Alone A Card Is Held To Its End, Others Snipe
         if (
             best is null
             || Status.CanClaim != true
@@ -1472,7 +1350,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // The Best Open Card Goes Once Waiting Pays Less
         var waiting = Odds.BestOf(CardValues, rollsToCome) ?? UsualClaimWorth;
         if (best.Card.Kakera >= waiting)
         {
@@ -1483,7 +1360,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void RememberValues(List<Roll> claimable)
     {
-        // What This Server's Cards Are Worth, The Newest Kept
         agent.Remember(memory =>
         {
             var known = memory.CardValues?.GetValueOrDefault(ChannelId) ?? [];
@@ -1509,16 +1385,13 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         CancellationToken cancellationToken
     )
     {
-        // The Picked Commands Take Turns, Premium $mk Rolls Come Last
         var rolls = agent.Settings.Rolls;
 
-        // Only The First Roll Waits For Quiet
         var quiet = startsBatch;
         var speakBy = Status.RollsResetAt - s_latestRollStart;
         var known = Status.RollsLeft;
         var hourly = known ?? MostHourlyRolls;
 
-        // $mk Only Spawns Kakera, Worthless Without Clicking It
         var mkRolls = agent.Settings.KakeraAndDailies ? Status.MkRolls : 0;
         var hourlyUsed = 0;
         var mkUsed = 0;
@@ -1526,7 +1399,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         Update(status => status with { IsRolling = true });
         try
         {
-            // A Spent Claim Ends The Hourly Rolls, Never $mk
             while (misses < MissesBeforeGivingUp)
             {
                 var hourlyRoll = Status.CanClaim == true && hourlyUsed < hourly;
@@ -1562,7 +1434,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                     continue;
                 }
 
-                // Premium Ran Out, $overview Confirms Beside The Next $tu
                 if (MudaeText.IsPremiumCommand(reply.Content))
                 {
                     mkRolls = 0;
@@ -1575,7 +1446,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                     break;
                 }
 
-                // The Limit Reply Says How Many Rolls And When
                 if (MudaeText.IsRollLimit(reply.Content))
                 {
                     hourly = hourlyUsed;
@@ -1608,7 +1478,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
                 rolled.Add(new Roll(reply, MudaeText.ParseRoll(reply)!, DateTimeOffset.UtcNow));
 
-                // A Held Card About To Close Is Decided On Now
                 var batchLeft = Math.Min(hourly, Status.RollsPerHour ?? hourly) - hourlyUsed;
                 ClaimBest(
                     rolled,
@@ -1619,7 +1488,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         }
         finally
         {
-            // Rolls Unused By A Spent Claim Wait For The Next
             int? rollsLeft =
                 hourlyUsed >= hourly ? 0
                 : known is not null ? hourly - hourlyUsed
@@ -1640,7 +1508,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         CancellationToken cancellationToken
     )
     {
-        // $dk Comes Mid Batch, Its Question Is Never Talked Over
         await _speaking.WaitAsync(cancellationToken);
         try
         {
@@ -1660,7 +1527,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         DateTimeOffset? speakBy = null
     )
     {
-        // A Refusal Counts Only Where Our Command Went Private
         var privateId = PrivateTargetOf(command);
         var reply = await WaitForAsync(
             (message, roller) =>
@@ -1675,7 +1541,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return reply;
         }
 
-        // Refused In Private, Sent Again Where Mudae Plays
         await NoteRefusedAsync(command);
         return await CommandAsync(command, matches, cancellationToken, quiet, speakBy);
     }
@@ -1700,7 +1565,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         DateTimeOffset? speakBy = null
     )
     {
-        // Config Goes Private, The Rest Like Any Player After Quiet
         if (PrivateTargetOf(command) is { } privateId)
         {
             return await agent.SendCommandAsync(privateId, command, cancellationToken);
@@ -1724,7 +1588,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task NoteRefusedAsync(string command)
     {
-        // Said Once Per Command, Check Now Tries Private Again
         bool first;
         lock (_gate)
         {
@@ -1749,7 +1612,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         CancellationToken cancellationToken
     )
     {
-        // Ready Before Mudae Can Answer, Unsent Waits Not
         var waiter = new Waiter(
             matches,
             acceptsEdits,
@@ -1790,11 +1652,9 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     public void OnMessage(DiscordMessage message)
     {
-        // Runs On The Receive Loop, Claims Reserved At Once
         var now = DateTimeOffset.UtcNow;
         if (message.ChannelId != ChannelId)
         {
-            // The Private Channel Only Answers Commands, A Hand $tu Too
             if (message.AuthorId == MudaeText.MudaeId && !Answer(message, null))
             {
                 ReadTimers(message);
@@ -1809,7 +1669,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             {
                 Interlocked.Exchange(ref _lastOtherTicks, now.UtcTicks);
 
-                // A Tag Soon After A Steal Gets One Reply
                 if (message.MentionIds.Contains(agent.Gateway.UserId) && TookSteal(now))
                 {
                     _ = ReplyAsync(message, agent.Settings.TagReply);
@@ -1836,7 +1695,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Slash Commands Name Their Player, Prefix Ones Queue By Kind
         var card = message.IsEdit ? null : MudaeText.ParseRoll(message);
         var slashPlayer =
             message.Player is { } player && player.Id != MudaeText.MudaeId ? player : null;
@@ -1870,7 +1728,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             _ = OnHandClaimAsync(taken.Name, message.Id);
         }
 
-        // Kakera First, So Its $dk Comes Before The Next Roll
         var settings = agent.Settings;
         var live = now - message.SentAt < s_replayedAge;
         if (live && settings is { KakeraAndDailies: true, Restricted: false })
@@ -1884,7 +1741,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             ReadTimers(message);
         }
 
-        // Our $dk Nothing Waited For Was Typed By Hand
         if (
             !answered
             && roller == agent.Gateway.UserId
@@ -1894,14 +1750,12 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             _ = OnHandDailyKakeraAsync(handGain);
         }
 
-        // Wanted Cards Are Reserved On Landing, Replayed Ones Never
         if (
             live
             && card is { IsClaimed: false }
             && ReasonToClaim(message, card, roller, settings) is { } reason
         )
         {
-            // Laying Low Takes From Others Twice A Day, While Around
             var stolen = StolenToday();
             var why =
                 settings.Solo || roller == agent.Gateway.UserId ? null
@@ -1923,7 +1777,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private bool Answer(DiscordMessage message, ulong? roller)
     {
-        // True When A Waiting Command Took The Reply
         lock (_gate)
         {
             if (
@@ -1949,7 +1802,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         UserSettings settings
     )
     {
-        // Only Our Own And The Picked Players' Rolls, Nobody Else's
         if (!MayStealFrom(roller, settings))
         {
             return null;
@@ -1970,13 +1822,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return ClaimReason.Spite;
         }
 
-        // Own Cards Wait For The Best Of The Batch
         if (roller != agent.Gateway.UserId && card.Kakera >= settings.ClaimKakera)
         {
             return ClaimReason.Kakera;
         }
 
-        // Unmatched Picked Wishers Get Their List Reread, Series Never
         if (Server.PrivateChannelId is null || agent.SendsNothing)
         {
             return null;
@@ -2006,7 +1856,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private bool IsSpiteWish(string name, UserSettings settings)
     {
-        // Only Players Still Picked, Their Character Wishes And Starwishes
         lock (_gate)
         {
             return (settings.Players ?? []).Any(playerId =>
@@ -2018,7 +1867,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private bool MayStealFrom(ulong? roller, UserSettings settings)
     {
-        // Own Rolls Always, Others' Only When Asked To, Unknown Never
         return roller is { } id
             && (
                 id == agent.Gateway.UserId
@@ -2037,7 +1885,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         DateTimeOffset now
     )
     {
-        // Mudae Answers Commands In The Order They Were Sent
         lock (_gate)
         {
             while (commands.TryPeek(out var oldest) && now - oldest.At > s_rollReplyAge)
@@ -2059,7 +1906,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // One Bad Message Never Stops The Rest
                 agent.Logger.LogWarning(
                     "Failed To Act On A Mudae Message With {Type}",
                     exception.GetType().Name
@@ -2070,7 +1916,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task HandleAsync(DiscordMessage message)
     {
-        // Raw Replies For Tuning The Parser, Built Only When Shown
         if (agent.Logger.IsEnabled(LogLevel.Debug))
         {
             agent.Logger.LogDebug(
@@ -2085,7 +1930,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             );
         }
 
-        // The Card's Footer Names Its Owner, Whatever The Claim Line
         if (message.IsEdit)
         {
             if (IsPendingClaim(message.Id) && MudaeText.ParseRoll(message) is { Owner: { } owner })
@@ -2108,7 +1952,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Refusals Correct What The Last $tu Said
         if (
             message.MentionIds.Contains(agent.Gateway.UserId)
             || agent.IsMe(MudaeText.OwnerOf(message.Content))
@@ -2130,7 +1973,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         }
         else if (MudaeText.ClaimRefusedMinutes(message.Content) is { } othersMinutes)
         {
-            // Another Player's Refusal Names The Same Next Interval
             LearnClock(message, othersMinutes, null);
         }
     }
@@ -2144,7 +1986,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
     {
         try
         {
-            // The Claim Is Taken Before Anything Else Can Spend It
             bool spent;
             lock (_gate)
             {
@@ -2153,10 +1994,8 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                     return;
                 }
 
-                // A Reset Passed Seconds Ago Counts, The Loop Wakes After
                 Status = Status.AdvancedTo(DateTimeOffset.UtcNow, agent.Status.PremiumTier ?? 0);
 
-                // Unknown Before The First $tu Still Tries, Mudae Refuses
                 spent = Status.CanClaim != false;
                 if (spent)
                 {
@@ -2171,7 +2010,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 return;
             }
 
-            // Solo Takes Its Time, Laying Low Steals Wait Longer
             ulong? roller;
             lock (_gate)
             {
@@ -2193,7 +2031,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 await agent.Gateway.ReactAsync(message, ClaimEmoji, after, CancellationToken.None);
             }
 
-            // From The Card's Own Time To Discord's Answer
             var sentIn = DateTimeOffset.UtcNow - message.SentAt;
             lock (_gate)
             {
@@ -2208,7 +2045,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 (int)sentIn.TotalMilliseconds
             );
 
-            // Unsettled Gets A $tu, Without Messages The Next Tries
             agent.ChannelChanged();
             await Task.Delay(s_claimSettleTime);
             if (IsPendingClaim(message.Id))
@@ -2229,7 +2065,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 exception.GetType().Name
             );
 
-            // Never Sent, So The Claim Is Still Open
             bool unsent;
             lock (_gate)
             {
@@ -2248,7 +2083,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
     {
         try
         {
-            // Free First, Then What Pays Most While Power Lasts
             var kakera = message
                 .Buttons.Where(button => !button.Disabled)
                 .Select(button =>
@@ -2274,7 +2108,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 }
             }
 
-            // Own Rolls, And Own Cards Others Roll While Around
             var card = MudaeText.ParseRoll(message);
             var ownCard = agent.IsMe(card?.Owner);
             var halfCost = ownCard && card!.HasChaosKey;
@@ -2301,7 +2134,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
                 lock (_gate)
                 {
-                    // A Waiting $dk Refills, So Power Is Spent Freely
                     var now = DateTimeOffset.UtcNow;
                     var refillWaits = agent.Status.DailyKakeraStock > 0;
                     if (
@@ -2312,7 +2144,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                         continue;
                     }
 
-                    // Power Is Taken Now, So Two Kakera Never Share It
                     if (!free)
                     {
                         Status = Status.PaidClick(now, halfCost);
@@ -2334,7 +2165,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 agent.ChannelChanged();
                 await agent.Gateway.ClickAsync(message, button, null, CancellationToken.None);
 
-                // One Turning Out Free Pays Back Before The Next
                 await Task.Delay(s_payoutArrives);
             }
         }
@@ -2351,7 +2181,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         bool ownRoll
     )
     {
-        // Once Per Button, An Edit Never Spends Another $dk
         var now = DateTimeOffset.UtcNow;
         DateTimeOffset at;
         lock (_gate)
@@ -2368,7 +2197,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             at = affordableAt;
         }
 
-        // Seconds Short Waits While The Card Is Open, Else $dk
         if (at < message.SentAt + ClaimWindow)
         {
             await Task.Delay(at - now + s_powerMargin);
@@ -2381,7 +2209,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task OnKakeraGainAsync(int amount, KakeraColor? color, bool free)
     {
-        // Our Click By Colour, Else A Hand Click Paid Here
         Click? click;
         var now = DateTimeOffset.UtcNow;
         lock (_gate)
@@ -2394,13 +2221,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             }
         }
 
-        // Ponytail: Every Paid Hand Click Costs The Full Rate
         if (click is null && !free && color is not null)
         {
             Update(status => status.PaidClick(now));
         }
 
-        // One Not Shown As Free Gets Its Power Back
         if (click is { Free: false } && free)
         {
             Update(status => status.FreeClick(now, click.HalfCost));
@@ -2425,7 +2250,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void Earn(KakeraSource source, int amount, int? balance = null)
     {
-        // Mudae's Own Total Wins Over Our Count
         agent.UpdateKakera(ChannelId, book =>
         {
             var gained = book.Gained(source, amount, DateOnly.FromDateTime(DateTime.Now));
@@ -2435,7 +2259,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task OnHandDailyKakeraAsync(int gain)
     {
-        // By Hand, It Still Refills Power And Spends Stock
         var now = DateTimeOffset.UtcNow;
         Update(status => status.Refilled(now));
         agent.TryTakeDailyKakera();
@@ -2448,7 +2271,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task MissRefusedClaimsAsync()
     {
-        // Mudae Refused Our Claim, So It Settles As Missed
         List<(ulong MessageId, RolledCard Card)> refused;
         lock (_gate)
         {
@@ -2473,7 +2295,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task OnMarriedAsync(string owner, string name, ulong lineId)
     {
-        // A Free Wish Claim Carries A Marker Before The Name
         var character = name.Replace("(Free)", "", StringComparison.OrdinalIgnoreCase).Trim();
         ulong? messageId;
         lock (_gate)
@@ -2502,7 +2323,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task OnHandClaimAsync(string character, ulong messageId)
     {
-        // The Claim Line And The Footer Both Tell, Counted Once
         bool spends;
         lock (_gate)
         {
@@ -2523,7 +2343,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private bool Takes(ulong messageId)
     {
-        // True Once Per Card, And Never For Our Own Claims
         lock (_gate)
         {
             return _openCards.Remove(messageId) && !_claimedMessages.Contains(messageId);
@@ -2532,7 +2351,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private async Task SettleClaimAsync(ulong messageId, string owner)
     {
-        // Settled Once, By The Card's Footer Or The Claim Message
         PendingClaim? pending;
         string? sentIn;
         lock (_gate)
@@ -2549,7 +2367,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         var character = card.Name;
         if (!agent.IsMe(owner))
         {
-            // Someone Was Faster, So Our Claim Is Still Open
             lock (_gate)
             {
                 _openCards.Remove(messageId);
@@ -2562,7 +2379,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 LinkTo(messageId)
             );
 
-            // That Batch's Next Best May Still Be Open
             if (reason == ClaimReason.BestRoll && _lastBatch is var (rolled, rollsToCome))
             {
                 ClaimBest(rolled, rollsToCome);
@@ -2573,7 +2389,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
         Update(SpentClaim);
 
-        // A Card Someone Else Rolled Counts As Taken From Them
         ulong? roller;
         lock (_gate)
         {
@@ -2627,7 +2442,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void CountSteal()
     {
-        // Kept In Memory, So A Restart Keeps The Day's Count
         var today = Today;
         agent.Remember(memory =>
             memory with
@@ -2638,7 +2452,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         );
     }
 
-    // The Day Turns At Midnight Local Time
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
     private void NoteSteal()
@@ -2651,7 +2464,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private bool TookSteal(DateTimeOffset now)
     {
-        // One Reply Per Steal, Only While Messages Go Out
         if (agent.Settings.TagReply is null || agent.SendsNothing)
         {
             return false;
@@ -2673,7 +2485,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
     {
         try
         {
-            // A Message Like Any Other, After Quiet Seconds
             if (UserSettings.PickReply(replies) is not { } text)
             {
                 return;
@@ -2705,25 +2516,21 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         Claim? claim = null
     )
     {
-        // Its Own Server, Even When Another Was Picked Meanwhile
         return agent.RecordAsync(kind, text, link, claim, Server.GuildId);
     }
 
     private string LinkTo(ulong messageId)
     {
-        // Opens The Message In Discord, Its Bracketed Name Links Here
         return $"https://discord.com/channels/{Server.GuildId}/{ChannelId}/{messageId}";
     }
 
     private DateTimeOffset? Clocked(DateTimeOffset? reading, bool claim)
     {
-        // Every Reading Checked Against The One Remembered Clock
         if (reading is not { } at)
         {
             return null;
         }
 
-        // Only A Claim Reading Knows The Hours, So Starts One
         if (
             agent.Memory.ClaimResets is not { } resets
             || !resets.TryGetValue(ChannelId, out var clock)
@@ -2745,7 +2552,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return at;
         }
 
-        // Mudae Rounds Up, So Readings Err Late, Never Early
         if (off == s_rounding)
         {
             return expected;
@@ -2757,7 +2563,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return at;
         }
 
-        // Anything Further Means The Server Moved Its Clock
         if (claim)
         {
             agent.Logger.LogWarning(
@@ -2784,7 +2589,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             return;
         }
 
-        // Shown Resets Follow The Corrected Clock, Ties Take The Earlier
         DateTimeOffset? Nearest(DateTimeOffset? shown, TimeSpan every) =>
             shown is { } at
                 ? clock
@@ -2805,7 +2609,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private static ChannelStatus SpentClaim(ChannelStatus status)
     {
-        // Unknown Reset Lets The Next Try
         return status with { CanClaim = status.ClaimResetAt is null ? null : false };
     }
 
@@ -2835,7 +2638,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         DateTimeOffset? speakBy = null
     )
     {
-        // Ponytail: Two Minutes At Most, Sooner When Time Runs Out
         var quietTime = Chance.Between(s_shortestQuiet, s_longestQuiet);
         var giveUpAt = DateTimeOffset.UtcNow + s_longestQuietWait;
         if (speakBy < giveUpAt)
@@ -2863,7 +2665,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private static void Cap<T>(ICollection<T> seen)
     {
-        // Ponytail: Forgets All Past A Thousand, Old Ids Never Return
         if (seen.Count > RememberedIds)
         {
             seen.Clear();
@@ -2872,7 +2673,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private void Update(Func<ChannelStatus, ChannelStatus> change)
     {
-        // A Change That Changes Nothing Redraws Nothing
         bool changed;
         lock (_gate)
         {
@@ -2890,7 +2690,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private sealed record Roll(DiscordMessage Message, RolledCard Card, DateTimeOffset SeenAt);
 
-    // Waiting Is What The Rolls To Come Would Have Paid
     private sealed record PendingClaim(RolledCard Card, ClaimReason Reason, int Waiting);
 
     private sealed record Click(

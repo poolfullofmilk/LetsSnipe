@@ -21,7 +21,6 @@ public sealed record SavedTimers(
 {
     public static SavedTimers? Of(AgentStatus status)
     {
-        // Only Timers Mudae Told Us, Never A Fresh Unknown Server
         return status.Channel is { CheckedAt: { } checkedAt } channel
             ? new SavedTimers(
                 channel.Server.ChannelId,

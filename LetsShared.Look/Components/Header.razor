@@ -1,6 +1,5 @@
 <MudStack Spacing="2"
           Class="fill fill-column scroll-header">
-    @* Header *@
     <MudStack Row
               AlignItems="AlignItems.Center"
               Spacing="1"
@@ -12,9 +11,8 @@
         @TitleContent
     </MudStack>
 
-    @* Page Scroll *@
     <MudElement HtmlTag="div"
-                Class="@(Fills ? "fill fill-column" : "page-scroll")">
+                Class="page-scroll">
         @ChildContent
     </MudElement>
 </MudStack>

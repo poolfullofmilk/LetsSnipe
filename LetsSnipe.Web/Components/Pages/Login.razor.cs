@@ -22,7 +22,6 @@ public partial class Login
 
     protected override void OnInitialized()
     {
-        // Nothing To Ask On This PC Without A PIN
         if (Gate.IsOpen)
         {
             Navigation.NavigateTo(PinGate.LocalOrHome(ReturnUrl));
@@ -31,7 +30,6 @@ public partial class Login
 
     private async Task PinChangedAsync(string? pin)
     {
-        // Sent On Enter Or Leaving, Typing Stays On The Phone
         _pin = pin;
         if (pin?.Trim().Length == 6)
         {
@@ -44,7 +42,6 @@ public partial class Login
         var (ticket, problem) = Gate.TryPin(_pin, _remember);
         if (ticket is null)
         {
-            // A Focused Field Keeps Its Text Unless Cleared Itself
             if (_field is not null)
             {
                 await _field.ClearAsync();
@@ -54,7 +51,6 @@ public partial class Login
             return;
         }
 
-        // A Full Load, Only A Request Can Set The Cookie
         _busy = true;
         var returnUrl = Uri.EscapeDataString(PinGate.LocalOrHome(ReturnUrl));
         Navigation.NavigateTo(

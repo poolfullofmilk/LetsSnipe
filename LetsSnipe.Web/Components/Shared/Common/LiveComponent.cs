@@ -12,10 +12,8 @@ public abstract class LiveComponent : ComponentBase, IDisposable
     private object? _drawnKey;
     private int _queued;
 
-    // Countdowns Redraw On This Beat, The Rest On Agent Changes
     protected virtual TimeSpan? TickEvery => null;
 
-    // Set, Agent Changes Redraw Only When This Changes
     protected virtual object? RedrawKey => null;
 
     protected override void OnInitialized()
@@ -39,7 +37,6 @@ public abstract class LiveComponent : ComponentBase, IDisposable
 
     private void OnAgentChanged()
     {
-        // A Burst Of Changes Queues One Redraw, Never One Each
         if (Interlocked.Exchange(ref _queued, 1) == 1)
         {
             return;

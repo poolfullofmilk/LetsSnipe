@@ -13,7 +13,6 @@ public partial class Settings : LiveComponent
     [Inject]
     public required ISnackbar Snackbar { get; set; }
 
-    // What Each Roll Command Spawns
     private static readonly Dictionary<string, string> s_rollDescriptions = new()
     {
         ["$wa"] = "Anime Waifus",
@@ -27,14 +26,12 @@ public partial class Settings : LiveComponent
         ["$m"] = "Everyone",
     };
 
-    // Alone, Or Among Other Players
     private static readonly SegmentedButtonOption<PlayMode>[] s_playModes =
     [
         new(PlayMode.Solo, "Solo"),
         new(PlayMode.LayLow, "Lay Low"),
     ];
 
-    // When In The Hour The Rolls Go Out
     private static readonly SegmentedButtonOption<RollMode>[] s_rollModes =
     [
         new(RollMode.First, "Early"),
@@ -42,7 +39,6 @@ public partial class Settings : LiveComponent
         new(RollMode.Random, "Any"),
     ];
 
-    // One Pick Reads By Name, More By Count
     private static readonly Func<IReadOnlyList<string?>?, string?> s_pickedText = picked =>
         picked switch
         {
@@ -60,7 +56,6 @@ public partial class Settings : LiveComponent
     private NamedItem? SelectedGuild =>
         _guilds.FirstOrDefault(guild => guild.Id == Agent.Settings.Server?.GuildId);
 
-    // The Token Never Shows Again, Only Whose It Is
     private bool PastesToken
     {
         get => field || !Agent.HasToken;
@@ -72,14 +67,12 @@ public partial class Settings : LiveComponent
 
     private IReadOnlyCollection<string> PickedRolls => [.. Agent.Settings.Rolls];
 
-    // Passed On To MudBlazor As They Are, So Typed Here
     private EventCallback<IReadOnlyCollection<NamedItem>> PlayersChanged =>
         EventCallback.Factory.Create<IReadOnlyCollection<NamedItem>>(this, SetPlayers);
 
     private EventCallback<IReadOnlyCollection<string>> RollsChanged =>
         EventCallback.Factory.Create<IReadOnlyCollection<string>>(this, SetRollCommands);
 
-    // What The Picked Mode Does, A Line Each
     private string[] ModeLines =>
         Agent.Settings.Solo
             ?
@@ -98,13 +91,11 @@ public partial class Settings : LiveComponent
                     : "Never touches what others roll",
             ];
 
-    // Only What Shows Or Hides Rows Redraws The Page
     protected override object? RedrawKey =>
         (Agent.Settings.Mode, Agent.Settings.ClaimFromOthers, Agent.HasToken);
 
     protected override async Task OnInitializedAsync()
     {
-        // Remembered Lists Show At Once, Else The Saved Picks
         _guilds = [.. Agent.KnownGuilds];
         _players = Agent.KnownPlayers;
         if (Agent.Settings.Server is { } server)
@@ -125,7 +116,6 @@ public partial class Settings : LiveComponent
                 ];
         }
 
-        // Discord's Lists Replace Them Once Live, Never While Prerendering
         if (!RendererInfo.IsInteractive)
         {
             return;
@@ -151,7 +141,6 @@ public partial class Settings : LiveComponent
         {
             _guilds = await Agent.GuildsAsync(CancellationToken.None);
 
-            // A Server The Account Left Keeps Its Saved Channel
             if (
                 Agent.Settings.Server is { } server
                 && _guilds.Any(guild => guild.Id == server.GuildId)
@@ -178,7 +167,6 @@ public partial class Settings : LiveComponent
             return;
         }
 
-        // Set Then Cleared, So The Field Empties To Its Placeholder
         _signingIn = true;
         _tokenDraft = token;
         try
@@ -213,14 +201,12 @@ public partial class Settings : LiveComponent
 
     private async Task ApplyAsync(UserSettings settings)
     {
-        // Players Are Read Once They Can Be Picked
         Agent.Apply(settings);
         _players = await Agent.PlayersAsync(CancellationToken.None);
     }
 
     private async Task SetGuildAsync(NamedItem? guild)
     {
-        // Another Server Starts In Its Mudae Channel
         if (guild is null || guild.Id == Agent.Settings.Server?.GuildId)
         {
             return;
@@ -245,7 +231,6 @@ public partial class Settings : LiveComponent
             return;
         }
 
-        // Ponytail: Guessed By Name, Mudae Or Waifu, Else The First
         var channel = channels.FirstOrDefault(item =>
             item.Name.Contains("mudae", StringComparison.OrdinalIgnoreCase)
             || item.Name.Contains("waifu", StringComparison.OrdinalIgnoreCase)
@@ -267,7 +252,6 @@ public partial class Settings : LiveComponent
                     channel.Id,
                     channel.Name
                 ),
-                // Picked Per Server, So Nobody New Is Ever Taken From
                 Players = null,
                 ClaimFromOthers = false,
             }
@@ -277,7 +261,6 @@ public partial class Settings : LiveComponent
 
     private void SetChannel(NamedItem channel, bool isPrivate)
     {
-        // Members Stay The Same, So Nothing Is Asked Of Discord
         if (Agent.Settings.Server is not { } server)
         {
             return;
@@ -303,7 +286,6 @@ public partial class Settings : LiveComponent
 
     private void SetRollCommands(IReadOnlyCollection<string> commands)
     {
-        // At Least One Command Stays Picked
         if (commands.Count == 0)
         {
             Snackbar.Add("Keep at least one roll command", Severity.Warning);

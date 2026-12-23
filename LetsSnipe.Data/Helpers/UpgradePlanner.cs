@@ -6,10 +6,8 @@ namespace LetsSnipe.Data.Helpers;
 
 public static class UpgradePlanner
 {
-    // The Route Leaving The Most Kakera After This Many Days
     private const double Horizon = 90;
 
-    // Shares Measured In A Solo Server, Values From Mudae's Wiki
     private static readonly (KakeraColor Color, double Share, double Value)[] s_buttons =
     [
         (KakeraColor.Blue, 0.48, 125.5),
@@ -23,15 +21,12 @@ public static class UpgradePlanner
     private const double MkBonus = 0.3;
     private const double DailyKakeraValue = 195;
 
-    // One Button In Twelve Has A Green Background
     private const double FreeShare = 1.0 / 12;
 
-    // Ponytail: Waits Waste Some Power, Fitted To A Full Simulation
     private const double PowerUsed = 0.9;
     private const double PowerPerHour = 20;
     private const double MostPower = 100;
 
-    // Diamond Only Gives Spheres, So It Stays Out
     private static readonly Badge[] s_badges =
     [
         Badge.Bronze,
@@ -42,10 +37,8 @@ public static class UpgradePlanner
         Badge.Emerald,
     ];
 
-    // Mudae's Own Prices, Until $k Shows The Server's
     private static readonly int[] s_usualPrices = [1000, 2000, 3000, 5000, 7000, 9000];
 
-    // Cheaper Clicks, Better Light Kakera And One More Roll
     private static readonly int[] s_floors = [8, 10, 11];
 
     private const int Levels = 5;
@@ -61,7 +54,6 @@ public static class UpgradePlanner
 
     public static List<Upgrade> Plan(KakeraBook book, Economy economy)
     {
-        // The Best Way To Reach Each State
         var start = new State(
             [.. s_badges.Select(book.LevelOf)],
             s_floors
@@ -86,7 +78,6 @@ public static class UpgradePlanner
                 : incomes[key] = Income(state, start, economy);
         }
 
-        // Buying Only Raises The Index, So One Pass Sees All
         var best = start.Index;
         var most = double.MinValue;
         for (var index = start.Index; index < count; index++)
@@ -119,7 +110,6 @@ public static class UpgradePlanner
             }
         }
 
-        // Walked Back From The Best End To The First Purchase
         List<Upgrade> route = [];
         while (wealth[best] is { Bought: { } bought, From: var from })
         {
@@ -172,7 +162,6 @@ public static class UpgradePlanner
             );
         }
 
-        // Ponytail: The First Tower Only, Its Floors All Known
         if (
             book.FloorPrice is not { } floorPrice
             || book.TowerLevel is not { } built
@@ -183,7 +172,6 @@ public static class UpgradePlanner
             yield break;
         }
 
-        // Each Floor Costs One Base Price More Than The Last
         var planned = built + int.PopCount(state.Floors) - int.PopCount(start.Floors);
         var next = (int)Math.Round((double)floorPrice / (built + 1) * (planned + 1));
         for (var bit = 0; bit < s_floors.Length && planned < TowerFloors; bit++)
@@ -205,7 +193,6 @@ public static class UpgradePlanner
 
     private static double BasePrice(KakeraBook book, int badge)
     {
-        // $k Shows The Next Price, Ruby IV's Discount Already Off
         var name = s_badges[badge];
         return book.Badges?.GetValueOrDefault(name) is { NextPrice: { } price } known
             ? price / (known.Level + 1) / State.DiscountOf(book.LevelOf(Badge.Ruby), name)
@@ -214,7 +201,6 @@ public static class UpgradePlanner
 
     private static double Income(State state, State start, Economy economy)
     {
-        // Free Buttons, Then The Best Power Can Pay
         var (gold, sapphire, ruby, emerald) = (
             state.Levels[2],
             state.Levels[3],
@@ -255,7 +241,6 @@ public static class UpgradePlanner
             earned += ((buttons * FreeShare) + clicks) * value * bonus;
         }
 
-        // More Rolls Find Better Cards, Emerald IV Pays Them
         var rolls =
             sapphire
             - start.Levels[3]
@@ -275,7 +260,6 @@ public static class UpgradePlanner
 
     private static bool SelfTestPasses()
     {
-        // A Premium Solo Server, Then Others
         var premium = new Economy
         {
             MkButtons = 27,
@@ -353,7 +337,6 @@ public static class UpgradePlanner
 
         public bool Unlocks(Badge badge)
         {
-            // Two Badges At IV Open Everything
             var needed = badge switch
             {
                 Badge.Sapphire => 1,

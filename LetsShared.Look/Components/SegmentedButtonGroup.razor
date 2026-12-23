@@ -1,14 +1,23 @@
 @typeparam TValue
 
-@* Toggle Well *@
 <MudElement HtmlTag="div"
             role="group"
+            aria-label="@Label"
             Class="segmented">
     @foreach (var option in Options)
     {
-        @if (option.Icon is null)
+        @if (option.Unavailable is not null)
         {
-            @* Text Option *@
+            <Tooltip Text="@option.Unavailable">
+                <MudButton Disabled
+                           StartIcon="@option.Icon"
+                           aria-description="@option.Unavailable">
+                    @option.Label
+                </MudButton>
+            </Tooltip>
+        }
+        else if (option.Icon is null)
+        {
             <MudButton aria-pressed="@(IsSelected(option.Value) ? "true" : "false")"
                        OnClick="@(() => OnOptionSelectedAsync(option.Value))">
                 @option.Label
@@ -16,7 +25,6 @@
         }
         else
         {
-            @* Icon Option *@
             <HeaderAction Icon="@option.Icon"
                           Label="@option.Label"
                           Pressed="IsSelected(option.Value)"

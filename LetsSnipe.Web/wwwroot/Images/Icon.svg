@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="64" fill="#454545" />
-  <circle cx="128" cy="128" r="62" fill="none" stroke="#efefef" stroke-width="20" />
-  <g stroke="#efefef" stroke-width="20" stroke-linecap="round">
-    <line x1="128" y1="40" x2="128" y2="82" />
-    <line x1="128" y1="174" x2="128" y2="216" />
-    <line x1="40" y1="128" x2="82" y2="128" />
-    <line x1="174" y1="128" x2="216" y2="128" />
-  </g>
-  <circle cx="128" cy="128" r="14" fill="#efefef" />
+    <rect width="256" height="256" rx="60" fill="#dbdbdb" />
+    <g stroke="#000000" stroke-width="16" stroke-linecap="round">
+        <circle cx="128" cy="128" r="45" fill="#666666" />
+        <path d="M128 62v29M128 165v29M62 128h29M165 128h29" />
+    </g>
+    <circle cx="128" cy="128" r="10" />
 </svg>

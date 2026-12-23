@@ -10,7 +10,6 @@ public partial class DiscordAvatar
     [Parameter]
     public string? ImageUrl { get; set; }
 
-    // Discord Shows The First Letters Without An Icon
     private string Initials =>
         string.Concat(
             Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)

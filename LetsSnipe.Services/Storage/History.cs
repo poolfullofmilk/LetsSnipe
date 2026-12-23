@@ -7,12 +7,10 @@ namespace LetsSnipe.Services.Storage;
 
 public sealed class History(IDbContextFactory<LetsSnipeContext> contextFactory)
 {
-    // Rows A Failing Database Refused, Saved With The Next One
     private const int MostUnsaved = 200;
     private readonly List<object> _unsaved = [];
     private readonly SemaphoreSlim _saving = new(1, 1);
 
-    // True When A Claim Came With The Row
     public event Action<bool>? Changed;
 
     public async Task AddActivityAsync(
@@ -24,7 +22,6 @@ public sealed class History(IDbContextFactory<LetsSnipeContext> contextFactory)
         CancellationToken cancellationToken
     )
     {
-        // A Claim Is Saved With Its Row At One Time
         var now = DateTimeOffset.UtcNow;
         var activity = new Activity
         {
@@ -39,7 +36,6 @@ public sealed class History(IDbContextFactory<LetsSnipeContext> contextFactory)
         await _saving.WaitAsync(cancellationToken);
         try
         {
-            // Ponytail: Waits In Memory, A Restart Still Loses Them
             _unsaved.Add(activity);
             if (claim is not null)
             {
@@ -72,7 +68,6 @@ public sealed class History(IDbContextFactory<LetsSnipeContext> contextFactory)
         CancellationToken cancellationToken
     )
     {
-        // One Server's Newest First, Only After A Time When Given
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await context
             .Claims.AsNoTracking()

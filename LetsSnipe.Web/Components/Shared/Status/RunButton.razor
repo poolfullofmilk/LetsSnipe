@@ -4,7 +4,6 @@
 {
     @if (Agent.Settings.Restricted)
     {
-        @* Resume Button *@
         <MudButton Variant="Variant.Filled"
                    Color="Color.Info"
                    Size="Size.Small"
@@ -15,7 +14,6 @@
     }
     else
     {
-        @* Check Now Button *@
         <IconButton Icon="@Icons.Material.Rounded.Refresh"
                     Text="Check Timers, Rules and Wishlists Now"
                     Placement="Placement.Bottom"
@@ -23,7 +21,6 @@
                     Disabled="@(!Checking && !Agent.CanCheck)"
                     OnClick="Agent.CheckNow" />
     }
-    @* Stop Button *@
     <MudButton Variant="Variant.Filled"
                Color="Color.Error"
                Size="Size.Small"
@@ -35,7 +32,6 @@
 }
 else
 {
-    @* Start Button *@
     <MudButton Variant="Variant.Filled"
                Color="Color.Info"
                Size="Size.Small"

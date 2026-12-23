@@ -5,7 +5,6 @@ namespace LetsSnipe.Web.Components.Shared.Common;
 
 public partial class ChannelSelect
 {
-    // In Discord's Sidebar Order, A Line Closing Each Category
     [Parameter]
     public required List<NamedItem> Channels { get; set; }
 

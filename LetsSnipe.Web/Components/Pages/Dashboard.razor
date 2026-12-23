@@ -7,14 +7,12 @@
           Class="fill-screen">
     @if (StateNotice is { } notice)
     {
-        @* State Notice *@
         <Notice Text="@notice.Text"
                 Severity="@notice.Severity" />
     }
 
     @if (Agent.Settings.Server is not null)
     {
-        @* Server And Account Cards *@
         <MudGrid>
 
             <MudItem xs="12"
@@ -28,7 +26,6 @@
 
         </MudGrid>
 
-        @* Kakera Strip *@
         <KakeraStrip />
     }
 
@@ -36,7 +33,6 @@
 
         <MudItem xs="12"
                  md="6">
-            @* Claims Table *@
             <HistoryTable T="Claim"
                           Title="Recent Claims"
                           Items="Claims"
@@ -63,7 +59,6 @@
         </MudItem>
         <MudItem xs="12"
                  md="6">
-            @* Activity Table *@
             <HistoryTable T="Activity"
                           Title="Activity"
                           Items="Activity"

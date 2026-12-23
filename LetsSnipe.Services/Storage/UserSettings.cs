@@ -23,12 +23,10 @@ public sealed record UserSettings(
     bool ClaimFromOthers = true
 )
 {
-    // Laying Low Takes From Others Twice A Day At Most
     public const int LayLowSteals = 2;
 
     public const int ReplyLength = 200;
 
-    // Mudae's Own Roll Commands, Prefix Included
     public static readonly string[] RollChoices =
     [
         "$wa",
@@ -42,18 +40,15 @@ public sealed record UserSettings(
         "$m",
     ];
 
-    // Never Empty, So A Batch Always Has Something To Send
     [JsonIgnore]
     public IReadOnlyList<string> Rolls => RollCommands is { Length: > 0 } rolls ? rolls : ["$wa"];
 
     [JsonIgnore]
     public bool Solo => Mode == PlayMode.Solo;
 
-    // Laying Low May Take Others' Cards, Alone Nobody Rolls
     [JsonIgnore]
     public bool Snipes => !Solo && ClaimFromOthers;
 
-    // Comma Separated Replies, One Picked At Random
     public static string? PickReply(string? replies)
     {
         var options = replies?.Split(
@@ -82,7 +77,6 @@ public sealed record UserSettings(
             [
                 .. RollChoices.Where(command => RollCommands?.Contains(command) == true),
             ],
-            // The Roll Channel Is Never Private, Wishlists Would Show There
             Server =
                 Server is { } server && server.PrivateChannelId == server.ChannelId
                     ? server with
@@ -95,7 +89,6 @@ public sealed record UserSettings(
             RollMode = Enum.IsDefined(RollMode) ? RollMode : RollMode.Random,
             ClaimKakera = Math.Clamp(ClaimKakera, 1, 100_000),
             DivorceKakera = Math.Clamp(DivorceKakera, 1, 100_000),
-            // Nothing To Pick Means None, Long Ones Are Cut
             TagReply =
                 PickReply(reply) is null ? null
                 : reply!.Length > ReplyLength ? reply[..ReplyLength]

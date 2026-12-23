@@ -28,7 +28,6 @@ public sealed record MudaeMemory(
 {
     public static bool IsStale(DateTimeOffset readAt)
     {
-        // Rules And Premium Are Reread Six To Eight Days On
         return DateTimeOffset.UtcNow
             >= Chance.DueAfter(readAt, TimeSpan.FromDays(6), TimeSpan.FromDays(2));
     }

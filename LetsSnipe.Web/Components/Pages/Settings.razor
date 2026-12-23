@@ -8,11 +8,9 @@
     <MudItem xs="12"
              md="6">
         <MudStack Spacing="6">
-            @* Mode Panel *@
             <MudPaper Elevation="4"
                       Class="rounded-panel px-6 pt-2 pb-4">
                 <SettingRow Title="Mode">
-                    @* Mode Toggle *@
                     <SegmentedButtonGroup TValue="PlayMode"
                                           Options="s_playModes"
                                           Value="Agent.Settings.Mode"
@@ -35,10 +33,8 @@
                 }
             </MudPaper>
 
-            @* Server Settings *@
             <Panel Title="Server">
                 <SettingRow Title="Server">
-                    @* Server Select *@
                     <MudElement HtmlTag="div"
                                 Class="fixed-width">
                         <ChoiceSelect T="NamedItem"
@@ -61,7 +57,6 @@
                 {
                     <MudDivider />
                     <SettingRow Title="Roll Channel">
-                        @* Roll Channel Select *@
                         <MudElement HtmlTag="div"
                                     Class="fixed-width">
                             <ChannelSelect Channels="_channels"
@@ -73,7 +68,6 @@
                     {
                         <MudDivider />
                         <SettingRow Title="Private Channel">
-                            @* Private Channel Select *@
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
                                 <ChannelSelect Channels="_channels"
@@ -85,12 +79,10 @@
                 }
             </Panel>
 
-            @* Account Settings *@
             <Panel Title="Account">
                 <SettingRow Title="Discord Account">
                     @if (PastesToken)
                     {
-                        @* Token Field *@
                         <MudElement HtmlTag="div"
                                     Class="fixed-width">
                             <MudTextField T="string"
@@ -110,7 +102,6 @@
                                  Class="mud-text-secondary">
                             @(Agent.Status.UserName ?? "Token Saved")
                         </MudText>
-                        @* Change Account Button *@
                         <MudButton Variant="Variant.Text"
                                    Color="Color.Info"
                                    OnClick="@(() => PastesToken = true)">
@@ -126,7 +117,6 @@
                     </MudText>
                 }
                 <MudDivider />
-                @* Email Switch *@
                 <SettingRow Title="Email Each Claim"
                             Switch="Agent.Settings.EmailClaims"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { EmailClaims = on }))"
@@ -137,10 +127,8 @@
     <MudItem xs="12"
              md="6">
         <MudStack Spacing="6">
-            @* Play Settings *@
             <Panel Title="You Choose">
                 <SettingRow Title="Roll Commands">
-                    @* Roll Commands Select *@
                     <MudElement HtmlTag="div"
                                 Class="fixed-width">
                         <ChoiceSelect T="string"
@@ -160,29 +148,24 @@
                 </SettingRow>
                 <MudDivider />
                 <SettingRow Title="Roll Time">
-                    @* Roll Time Toggle *@
                     <SegmentedButtonGroup TValue="RollMode"
                                           Options="s_rollModes"
                                           Value="Agent.Settings.RollMode"
                                           ValueChanged="@(mode => Agent.Apply(Agent.Settings with { RollMode = mode }))" />
                 </SettingRow>
                 <MudDivider />
-                @* Kakera And Dailies Switch *@
                 <SettingRow Title="Kakera and Dailies"
                             Switch="Agent.Settings.KakeraAndDailies"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { KakeraAndDailies = on }))" />
                 <MudDivider />
-                @* Buy Upgrades Switch *@
                 <SettingRow Title="Buy Upgrades"
                             Switch="Agent.Settings.BuyUpgrades"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { BuyUpgrades = on }))" />
                 <MudDivider />
-                @* Divorce Switch *@
                 <SettingRow Title="Divorce Low Cards"
                             Description="Once a day, for good, cards with a key or a $note stay"
                             Switch="Agent.Settings.DivorceCards"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { DivorceCards = on }))">
-                    @* Divorce Value Field *@
                     <MudElement HtmlTag="div"
                                 Class="short-width">
                         <MudNumericField T="int"
@@ -203,9 +186,7 @@
 
             @if (!Agent.Settings.Solo)
             {
-                @* Other Players Settings *@
                 <Panel Title="Other Players">
-                    @* Claim From Others Switch *@
                     <SettingRow Title="Claim From Others"
                                 Switch="Agent.Settings.ClaimFromOthers"
                                 SwitchChanged="@(on => ApplyAsync(Agent.Settings with { ClaimFromOthers = on }))" />
@@ -214,7 +195,6 @@
                         <MudDivider />
                         <SettingRow Title="Only Above"
                                     Description="Wishes at any value">
-                            @* Claim Value Field *@
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
                                 <MudNumericField T="int"
@@ -232,7 +212,6 @@
                         </SettingRow>
                         <MudDivider />
                         <SettingRow Title="From">
-                            @* Players Select *@
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
                                 <ChoiceSelect T="NamedItem"
@@ -255,7 +234,6 @@
                         </SettingRow>
                         <MudDivider />
                         <SettingRow Title="Reply When Tagged">
-                            @* Reply Field *@
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
                                 <MudTextField T="string"

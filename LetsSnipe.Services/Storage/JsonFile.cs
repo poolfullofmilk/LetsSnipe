@@ -4,7 +4,6 @@ using LetsSnipe.Data.Helpers;
 
 namespace LetsSnipe.Services.Storage;
 
-// Settings And Memory, Each One File Beside The Other
 internal static class JsonFile
 {
     private static readonly JsonSerializerOptions s_json = new()
@@ -15,7 +14,6 @@ internal static class JsonFile
 
     public static T Read<T>(string name, T fallback)
     {
-        // A Missing Or Damaged File Reads As The Fallback
         try
         {
             return JsonSerializer.Deserialize<T>(
@@ -32,7 +30,6 @@ internal static class JsonFile
 
     public static void Write<T>(string name, T value)
     {
-        // Never Throws, A Failed Write Keeps The Old File
         try
         {
             var path = Path.Combine(AppInfo.DataDirectory, name);

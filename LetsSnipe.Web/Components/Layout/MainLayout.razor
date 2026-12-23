@@ -10,13 +10,11 @@
                      Class="mud-typography-nowrap mr-4 app-name">
                 @AppInfo.DisplayName
             </MudText>
-            @* Dashboard Button *@
             <IconButton Icon="@Icons.Material.Rounded.SpaceDashboard"
                         Text="Dashboard"
                         Href="/"
                         Color="@ColorAt("")"
                         Placement="Placement.Bottom" />
-            @* Settings Button *@
             <IconButton Icon="@Icons.Material.Rounded.Settings"
                         Text="Settings"
                         Href="Settings"
@@ -25,13 +23,10 @@
 
             <MudSpacer />
 
-            @* Agent Chip *@
             <AgentChip />
-            @* Run Buttons *@
             <RunButton />
             @if (!Gate.IsOpen)
             {
-                @* Sign Out Button *@
                 <IconButton Icon="@Icons.Material.Rounded.Logout"
                             Text="Sign Out"
                             Placement="Placement.Bottom"
@@ -40,7 +35,6 @@
         </MudStack>
     </MudAppBar>
 
-    @* Main Content *@
     <MudMainContent Class="page-gutter">
         <MudContainer MaxWidth="MaxWidth.Large"
                       Gutters="false"

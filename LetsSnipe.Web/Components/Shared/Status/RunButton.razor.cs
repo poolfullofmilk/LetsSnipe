@@ -4,7 +4,6 @@ namespace LetsSnipe.Web.Components.Shared.Status;
 
 public partial class RunButton : LiveComponent
 {
-    // Check Now Comes Back A Minute After The Last $tu
     protected override TimeSpan? TickEvery => TimeSpan.FromSeconds(5);
 
     private bool Checking => Agent.Status.Channel?.IsChecking == true;

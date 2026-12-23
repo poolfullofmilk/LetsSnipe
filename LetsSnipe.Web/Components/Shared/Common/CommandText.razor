@@ -1,4 +1,3 @@
-@* Command Text *@
 @foreach (var (part, isCommand, isLink) in Parts)
 {
     @if (isCommand)
@@ -10,7 +9,6 @@
     }
     else if (isLink && Link is not null)
     {
-        @* Discord Link *@
         <MudLink Href="@Link"
                  Target="_blank"
                  rel="noopener"

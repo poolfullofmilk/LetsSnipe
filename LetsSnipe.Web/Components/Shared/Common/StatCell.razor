@@ -1,4 +1,3 @@
-@* Stat Cell *@
 <MudStack Row
           AlignItems="AlignItems.Center"
           Spacing="2"
@@ -9,7 +8,6 @@
     </MudText>
     @if (Stat.Action is { } action && !Busy)
     {
-        @* Stat Action *@
         <IconButton Icon="@action.Icon"
                     Text="@action.Text"
                     Color="Color.Info"
@@ -19,7 +17,6 @@
 </MudStack>
 @if (Spins)
 {
-    @* Value Spinner *@
     <MudElement HtmlTag="div"
                 Class="stat-line">
         <MudProgressCircular Indeterminate
@@ -39,7 +36,6 @@ else
     }
     @if (Stat is { Meter: { } meter, Value: not null })
     {
-        @* Value Meter *@
         <MudElement HtmlTag="div"
                     Class="@MeterClass(meter)">
             <MudProgressLinear Value="meter.Percent"
@@ -57,7 +53,6 @@ else
         </MudElement>
     }
 }
-@* Stat Detail *@
 <MudText Typo="Typo.body2"
          Class="mud-text-secondary stat-detail">
     @if (!Spins && Stat.Value is not null)

@@ -1,20 +1,48 @@
-// Pointer Or Keys, So A Picked Select Keeps No Ring
 for (const [type, input] of [["pointerdown", "pointer"], ["keydown", "keys"]]) {
     document.addEventListener(type, () => (document.documentElement.dataset.input = input), true);
 }
 
-// Escape Closes An Open Menu Or Form Popover
+const PRESSABLE = 'button, a[href], [role="button"]';
+const STOPS = ':is(button, input, select, textarea, a[href], [tabindex]):not(:disabled, [tabindex="-1"])';
+
+const anchorOf = (popover) => document.getElementById(popover.id.replace("popovercontent-", "popover-"))?.parentElement;
+
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.defaultPrevented) return;
+    const popover = [...document.querySelectorAll(".form-popover.mud-popover-open")].filter((open) => open.checkVisibility()).at(-1);
+    const focused = document.activeElement;
+    const above = focused.closest(".mud-dialog, .mud-popover-open:not(.form-popover)");
+    if (!popover || (above && !above.contains(anchorOf(popover)))) return;
+    const stops = [...popover.querySelectorAll(STOPS)].filter((stop) => stop.checkVisibility());
+    const index = stops.indexOf(focused);
+    if (event.shiftKey ? index > 0 : index >= 0 && index < stops.length - 1) return;
+    event.preventDefault();
+    stops.at(event.shiftKey ? -1 : 0)?.focus();
+});
+
+document.addEventListener("keydown", (event) => {
+    if (/^Arrow(Up|Down)$/.test(event.key) && document.activeElement.closest('.mud-menu [aria-expanded="true"]')) event.preventDefault();
+});
+
+if (navigator.standalone) {
+    const stayDown = () => {
+        if (scrollY < 0) scrollTo(0, 0);
+    };
+    stayDown();
+    addEventListener("scroll", stayDown, { passive: true });
+    addEventListener("touchstart", () => removeEventListener("scroll", stayDown), { once: true, passive: true });
+}
+
 window.addEventListener(
     "keydown",
     (event) => {
         if (event.key !== "Escape") return;
-        // Button Activators Only, Content Activators Close Through MudBlazor
         const activator = document.querySelector('.mud-menu button[aria-expanded="true"]');
-        // An Open Select Inside A Form Popover Closes First
-        const overlay = document.querySelector(".mud-popover-open:not(.form-popover)") ? null : document.querySelector(".form-popover-overlay");
+        const dialog = [...document.querySelectorAll(".mud-dialog-container:not(.leaving)")].at(-1);
+        const popover = [...document.querySelectorAll(".form-popover.mud-popover-open")].at(-1);
+        const isInFront = popover && (!dialog || dialog.contains(anchorOf(popover)));
+        const overlay = !isInFront || document.querySelector(".mud-popover-open:not(.form-popover, .mud-tooltip)") ? null : document.querySelector(".form-popover-overlay");
         if (!activator && !overlay) {
-            // MudBlazor Closes It, Its Button Takes Focus Back
-            // A Closed Submenu Hands Focus To Its Parent Itself
             const content = document.querySelector('.mud-menu div[role="button"][aria-expanded="true"]');
             if (content && document.querySelectorAll(".mud-popover-open .mud-menu-list").length === 1) setTimeout(() => (content.querySelector("button") ?? content).focus());
             return;
@@ -27,89 +55,123 @@ window.addEventListener(
     true
 );
 
-// A Header Shadows Once Its Page Scrolls Under It
+document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && !event.target.closest("button")) event.target.closest(".mud-input-adorned-start")?.querySelector("input")?.focus();
+});
+
+const scrolls = new WeakMap();
 document.addEventListener(
     "scroll",
-    (event) => {
-        if (event.target instanceof Element && event.target.classList.contains("page-scroll")) event.target.closest(".scroll-header")?.toggleAttribute("data-scrolled", event.target.scrollTop > 0);
+    ({ target }) => {
+        if (!(target instanceof Element)) return;
+        scrolls.set(target, target.scrollTop);
+        if (target.classList.contains("page-scroll")) target.closest(".scroll-header")?.toggleAttribute("data-scrolled", target.scrollTop > 0);
     },
     true
 );
 
-// Fine Lines Snap To Screen Pixels, Following Scale Changes
+window.letsConnect = (holdsReload = () => false) => {
+    const card = document.getElementById("reconnect-modal");
+    const { health, build } = card.dataset;
+    let state = "hide";
+    let checkedAt = 0;
+    const tellUpdate = async () => {
+        if (!health || (state !== "rejected" && Date.now() - checkedAt < 3000)) return;
+        checkedAt = Date.now();
+        const answer = await fetch(health, { cache: "no-store" }).catch(() => null);
+        const text = await answer?.text().catch(() => "");
+        if (state !== "hide") card.classList.toggle("updating", !!answer && (!answer.ok || (!!build && !text.includes(build))));
+    };
+    card.addEventListener("components-reconnect-state-changed", (event) => {
+        state = event.detail?.state;
+        if (state === "hide") card.classList.remove("updating");
+        else void tellUpdate();
+        if (!holdsReload(state) && state === "rejected") location.reload();
+    });
+    card.querySelector("[data-reload]").addEventListener("click", () => location.reload());
+    return Blazor.start({
+        circuit: {
+            reconnectionOptions: {
+                dialogId: card.id,
+                maxRetries: 1000,
+                retryIntervalMilliseconds: (attempt) => (attempt < 10 ? 0 : 3000)
+            }
+        }
+    });
+};
+
 const trackDevicePixel = () => {
     const ratio = devicePixelRatio;
     document.documentElement.style.setProperty("--device-pixel", `${1 / ratio}px`);
-    // A Narrow Range, The Ratio Is Rarely An Exact Decimal
     matchMedia(`(min-resolution: ${ratio - 0.001}dppx) and (max-resolution: ${ratio + 0.001}dppx)`).addEventListener("change", trackDevicePixel, { once: true });
 };
 trackDevicePixel();
 
-// Fades An Element Out, Then Removes It
 window.letsFade = (element) => {
     const look = getComputedStyle(document.documentElement);
     const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : parseFloat(look.getPropertyValue("--fade-time"));
     return element.animate({ opacity: 0 }, { duration, easing: look.getPropertyValue("--ease"), fill: "forwards" }).finished.then(() => element.remove());
 };
 
-// What MudBlazor Takes Away At Once Fades From A Stand-In
 const fadeGone = (element) => {
     element.classList.add("leaving");
     element.inert = true;
     document.body.append(element);
-    letsFade(element);
+    const parts = element.matches(".mud-dialog-container") ? [...element.querySelectorAll(".mud-overlay-scrim, .mud-dialog")] : [element];
+    Promise.all(parts.map(letsFade)).then(() => element.remove());
 };
 
-// A Closed Dialog, Or A Popover Whose Owner Left
-new MutationObserver((records) => {
-    for (const { removedNodes } of records) {
-        for (const node of removedNodes) {
-            if (node instanceof HTMLElement && node.matches(":is(.mud-dialog-container, .mud-popover-open):not(.leaving)") && !node.isConnected) fadeGone(node);
-        }
-    }
-}).observe(document.body, { subtree: true, childList: true });
-
-// Tooltips Stay Inside The Window, Their Arrow On The Button
 (() => {
     const margin = 8;
     const keepInside = (tip) => {
-        // Layout Sizes, So The Opening Scale Never Misleads
         const left = parseFloat(tip.style.left);
         if (Number.isNaN(left)) return;
         const right = left + tip.offsetWidth;
         const shift = right > innerWidth - margin ? innerWidth - margin - right : left < margin ? margin - left : 0;
         if (tip.style.getPropertyValue("--tip-shift") !== `${shift}px`) tip.style.setProperty("--tip-shift", `${shift}px`);
     };
+    const standIns = new WeakMap();
+    const openings = new WeakMap();
     const observer = new MutationObserver((records) => {
-        for (const { target } of records) {
-            if (target instanceof HTMLElement && target.classList.contains("mud-tooltip") && target.classList.contains("mud-popover-open")) keepInside(target);
-        }
-    });
-    // A Closed One Is Emptied At Once, A Copy Fades
-    const closing = new MutationObserver((records) => {
-        for (const { target, attributeName, oldValue } of records) {
-            if (attributeName !== "class" || !/\bmud-popover-open\b/.test(oldValue) || target.matches(".mud-popover-open") || !target.isConnected) continue;
-            // One Nobody Saw Leaves Unseen Too
-            if (getComputedStyle(target).visibility === "hidden") continue;
+        const left = new Set(records.filter(({ attributeName, oldValue }) => attributeName === "class" && /\bmud-popover-open\b/.test(oldValue)).map((record) => record.target));
+        for (const target of new Set(records.map((record) => record.target))) {
             const own = records.filter((record) => record.target === target);
+            if (target.matches(".mud-popover-open")) {
+                standIns.get(target)?.remove();
+                if (target.matches(".mud-tooltip")) keepInside(target);
+                const hasOpened = own.some(({ attributeName, oldValue }) => attributeName === "class" && !/\bmud-popover-open\b/.test(oldValue));
+                if (hasOpened) openings.set(target, target.getAnimations()[0]);
+                if (hasOpened && target.matches(".form-popover") && document.documentElement.dataset.input === "keys") target.querySelector(STOPS)?.focus({ preventScroll: true });
+                continue;
+            }
+            const strength = openings.get(target)?.effect.getComputedTiming().progress ?? 1;
+            if (left.has(target) && target.matches(".form-popover") && document.activeElement === document.body) anchorOf(target)?.querySelector(PRESSABLE)?.focus({ preventScroll: true });
+            if (!left.has(target) || !target.isConnected || getComputedStyle(target).visibility === "hidden") continue;
             const copy = target.cloneNode(true);
             copy.removeAttribute("id");
             copy.style.cssText = own.find((record) => record.attributeName === "style")?.oldValue ?? copy.style.cssText;
             copy.append(...own.flatMap((record) => [...record.removedNodes]).filter((node) => !node.isConnected));
-            copy.style.opacity = 1;
+            copy.style.opacity = strength;
+            standIns.get(target)?.remove();
+            standIns.set(target, copy);
             fadeGone(copy);
+            for (const part of copy.querySelectorAll("*")) if (scrolls.get(part)) part.scrollTop = scrolls.get(part);
         }
     });
-    // Only The Popovers Are Watched, Never The Busy Player
     let provider = null;
     const watch = () => {
-        // A Prerendered Page Is Drawn Again By Its Circuit
         if (provider?.isConnected) return;
         provider = document.querySelector(".mud-popover-provider");
         if (!provider) return;
-        observer.observe(provider, { subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-        closing.observe(provider, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"], attributeOldValue: true });
+        observer.observe(provider, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style"], attributeOldValue: true });
     };
     watch();
-    new MutationObserver(watch).observe(document.body, { subtree: true, childList: true });
+    new MutationObserver((records) => {
+        watch();
+        for (const { removedNodes } of records) {
+            for (const node of removedNodes) {
+                if (node instanceof HTMLElement && node.matches(":is(.mud-dialog-container, .mud-popover-open):not(.leaving)") && !node.isConnected) fadeGone(node);
+            }
+        }
+    }).observe(document.body, { subtree: true, childList: true });
 })();

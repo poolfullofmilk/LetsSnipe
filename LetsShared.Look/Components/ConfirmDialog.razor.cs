@@ -8,15 +8,12 @@ public partial class ConfirmDialog
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
 
-    // Asked Under The Action's Title
     [Parameter]
     public required string Question { get; set; }
 
-    // Shown In Bold Where The Question Says {0}
     [Parameter]
     public string? Name { get; set; }
 
-    // A Removal Answers Yes In Red
     [Parameter]
     public bool Removes { get; set; }
 
@@ -35,7 +32,8 @@ public partial class ConfirmDialog
         bool removes = false,
         string yesText = "Yes",
         string noText = "No",
-        string? name = null
+        string? name = null,
+        bool enterIsYes = false
     )
     {
         var parameters = new DialogParameters<ConfirmDialog>
@@ -50,7 +48,7 @@ public partial class ConfirmDialog
         {
             MaxWidth = MaxWidth.ExtraSmall,
             FullWidth = true,
-            CloseButton = false,
+            DefaultFocus = enterIsYes ? DefaultFocus.LastChild : DefaultFocus.FirstChild,
         };
         var dialog = await dialogService.ShowAsync<ConfirmDialog>(title, parameters, options);
         var result = await dialog.Result;

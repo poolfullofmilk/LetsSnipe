@@ -12,10 +12,8 @@ public partial class Dashboard : LiveComponent
     [Inject]
     public required History History { get; set; }
 
-    // Ponytail: Newest Thousand Each, Virtualized, Older Rows Stay Stored
     private const int ShownRows = 1000;
 
-    // A Failed Load Tries Again After This
     private static readonly TimeSpan s_retryDelay = TimeSpan.FromSeconds(15);
 
     private List<Claim>? Claims { get; set; }
@@ -25,16 +23,12 @@ public partial class Dashboard : LiveComponent
     private int _rowsVersion;
     private string? _shownKey;
 
-    // Whose Rows These Are, Another Server Starts Over
     private ulong? _shownGuild;
 
-    // Claims Read Again Only Once One Was Saved
     private bool _claimsDue = true;
 
-    // Rows Show When They Happened, Today Without The Day
     private static DateTimeOffset Now => DateTimeOffset.UtcNow;
 
-    // What Stops The Agent, Said Once Above Everything
     private (string Text, Severity Severity)? StateNotice
     {
         get
@@ -69,7 +63,6 @@ public partial class Dashboard : LiveComponent
 
     protected override async Task OnInitializedAsync()
     {
-        // Prerendered Tables Draw No Rows, Only The Live Page Reads
         if (!RendererInfo.IsInteractive)
         {
             return;
@@ -82,7 +75,6 @@ public partial class Dashboard : LiveComponent
 
     protected override bool ShouldRender()
     {
-        // Only Its Notice, Servers And Rows, The Cards Redraw Themselves
         var key = $"{StateNotice?.Text}|{Agent.Settings.Server?.ChannelId}|{_rowsVersion}";
         if (key == _shownKey)
         {
@@ -95,7 +87,6 @@ public partial class Dashboard : LiveComponent
 
     private async Task LoadAsync()
     {
-        // One Load At A Time, Changes Meanwhile Load Once More
         if (_loading)
         {
             _loadAgain = true;
@@ -107,7 +98,6 @@ public partial class Dashboard : LiveComponent
         {
             do
             {
-                // Another Server's Rows Go At Once
                 _loadAgain = false;
                 var guildId = Agent.Settings.Server?.GuildId;
                 if (guildId != _shownGuild)
@@ -119,7 +109,6 @@ public partial class Dashboard : LiveComponent
                     StateHasChanged();
                 }
 
-                // Only Rows Newer Than The Shown Ones, Put On Top
                 var claimsDue = _claimsDue || Claims is null;
                 _claimsDue = false;
                 var claims = claimsDue
@@ -137,7 +126,6 @@ public partial class Dashboard : LiveComponent
                     CancellationToken.None
                 );
 
-                // Picked Another Server Meanwhile, So Read That One
                 if (guildId != Agent.Settings.Server?.GuildId)
                 {
                     _loadAgain = true;
@@ -154,7 +142,6 @@ public partial class Dashboard : LiveComponent
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // A Slow Database Keeps The Spinner, Then Tries Again
             _claimsDue = true;
             _ = RetryLaterAsync();
         }
@@ -180,7 +167,6 @@ public partial class Dashboard : LiveComponent
 
     private void OnHistoryChanged(bool claim)
     {
-        // Claims Are Read Only When One Came, Activity Always
         _ = InvokeAsync(async () =>
         {
             _claimsDue |= claim;

@@ -9,14 +9,11 @@ namespace LetsSnipe.Web.Components.Shared.Status;
 
 public partial class ServerCard : LiveComponent
 {
-    // Claim And Rolls Count Down In Seconds
     protected override TimeSpan? TickEvery => TimeSpan.FromSeconds(1);
 
-    // Passed Resets Turn At Once, Not When The Loop Wakes
     private ChannelStatus? Channel =>
         Agent.Status.Channel?.AdvancedTo(DateTimeOffset.UtcNow, Agent.Status.PremiumTier ?? 0);
 
-    // What It Is Doing Right Now, Beside The Name
     private string TagOf(ChannelStatus channel)
     {
         var settings = Agent.Settings;
@@ -29,7 +26,6 @@ public partial class ServerCard : LiveComponent
 
     private List<Stat> Stats(ChannelStatus channel)
     {
-        // Claim, Rolls And Power, Each With When It Changes
         var now = DateTimeOffset.UtcNow;
         var claim = channel.CanClaim switch
         {
@@ -45,7 +41,6 @@ public partial class ServerCard : LiveComponent
                 ResetText("Back", channel.ClaimResetAt),
                 Color.Default
             ),
-            // Not Yet Known Whether Claimed, The Reset Still Shows
             _ => new Stat(
                 "Claim",
                 channel.ClaimResetAt is null ? null : "Unknown",
@@ -64,7 +59,6 @@ public partial class ServerCard : LiveComponent
         );
         var mk = channel.MkRolls > 0 ? $"+{channel.MkRolls} $mk, " : "";
 
-        // Rolls Wait For The Roll Mode's Time, Or Rest
         var running = settings.Enabled && Agent.Status.State == AgentState.Connected;
         var plan =
             running && channel.CanClaim == true && channel.HasRolls
@@ -84,7 +78,6 @@ public partial class ServerCard : LiveComponent
                     rollNow
                 );
 
-        // A Power Bar Marked At The Click Cost From $tu
         var backAt = channel.KakeraBackAt > now ? channel.KakeraBackAt : null;
         var powerNow = channel.PowerNow(now);
         var power = new Stat(

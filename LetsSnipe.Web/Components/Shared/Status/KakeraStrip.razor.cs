@@ -10,7 +10,6 @@ namespace LetsSnipe.Web.Components.Shared.Status;
 
 public partial class KakeraStrip : LiveComponent
 {
-    // Today Turns At Midnight, A Minute Is Plenty
     protected override TimeSpan? TickEvery => TimeSpan.FromMinutes(1);
 
     private IEnumerable<(Badge Badge, int Level)> Badges =>
@@ -25,7 +24,6 @@ public partial class KakeraStrip : LiveComponent
         {
             var kakera = Agent.Kakera;
             var earned = kakera.EarnedOnDay(DateOnly.FromDateTime(DateTime.Now));
-            // MaxBy Throws On A Day Without Kakera
             var best = earned.OrderByDescending(source => source.Value).FirstOrDefault();
             return
             [
@@ -54,7 +52,6 @@ public partial class KakeraStrip : LiveComponent
 
     private Stat NextUpgrade(KakeraBook kakera)
     {
-        // Bought By Itself Once On, Else Only Shown
         if (kakera.Next is not { } next)
         {
             return new Stat(

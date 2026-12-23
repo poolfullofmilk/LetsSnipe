@@ -26,7 +26,6 @@ public partial class AddGuildIds : Migration
             defaultValue: 0m
         );
 
-        // A Linked Row Names Its Server
         foreach (var table in new[] { "Claims", "Activities" })
         {
             migrationBuilder.Sql(
@@ -39,7 +38,6 @@ public partial class AddGuildIds : Migration
             );
         }
 
-        // Older Claims Share A Channel With A Linked One
         migrationBuilder.Sql(
             """
             UPDATE claim
@@ -54,7 +52,6 @@ public partial class AddGuildIds : Migration
             """
         );
 
-        // Older Rows May Name Their Server
         foreach (var table in new[] { "Claims", "Activities" })
         {
             migrationBuilder.Sql(
@@ -76,7 +73,6 @@ public partial class AddGuildIds : Migration
             );
         }
 
-        // The Rest Belongs To The Linked Row Nearest In Time
         migrationBuilder.Sql(
             """
             UPDATE activity

@@ -17,43 +17,34 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
     private const string GatewayUrl = "wss://gateway.discord.gg";
     private const string GatewayQuery = "/?v=10&encoding=json";
 
-    // A Person's Account, So It Talks Like A Browser
     private const string UserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 
-    // Codes After Which Resuming Is Pointless
     private const int AuthenticationFailed = 4004;
     private const int InvalidSequence = 4007;
     private const int SessionTimedOut = 4009;
 
-    // Closing With 1000 Ends The Session, Any Other Code Resumes
     private const WebSocketCloseStatus ComesBack = (WebSocketCloseStatus)4000;
 
     private static readonly TimeSpan s_openTimeout = TimeSpan.FromSeconds(30);
 
-    // Discord's Own Words When It Stops The Token
     private const string TokenRefused = "Discord Refused the Token";
     private const int VerifyAccount = 40002;
     private const int BlockedByAutoMod = 200000;
     private const int FlaggedByAutoMod = 200001;
 
-    // Longer Rate Limits Fail At Once, Every Route Respecting Them
     private const string AnyRoute = "*";
     private static readonly TimeSpan s_longestRateWait = TimeSpan.FromSeconds(10);
 
-    // Snipes Land 1.4 Seconds After The Card, Fast Yet Human
     public static readonly TimeSpan HumanPause = TimeSpan.FromMilliseconds(1400);
 
-    // Other Presses And Replies Wait A Random Human Moment
     private static readonly TimeSpan s_shortestPress = TimeSpan.FromSeconds(1.1);
     private static readonly TimeSpan s_longestPress = TimeSpan.FromSeconds(2.4);
     private static readonly TimeSpan s_longestReply = TimeSpan.FromSeconds(3.5);
 
-    // A Claim's Pause Never Drops Under This
     private static readonly TimeSpan s_shortestPause = TimeSpan.FromMilliseconds(800);
     private static readonly TimeSpan s_longestTrip = TimeSpan.FromSeconds(1);
 
-    // A Reaction's Round Trip, Smoothed, As Ticks
     private long _tripTicks;
 
     private readonly HttpClient _http = CreateHttpClient();
@@ -65,10 +56,8 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
     private long? _sequence;
     private volatile bool _acknowledged = true;
 
-    // Discord Itself Asked For A Reconnect, So No Backoff
     private volatile bool _asked;
 
-    // Why Discord Stopped The Session's Token, Ending It At Once
     private volatile ClientWebSocket? _socket;
     private volatile string? _stopReason;
 
@@ -78,32 +67,26 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     public string? GlobalName { get; private set; }
 
-    // The Account As Shown, Name And Avatar
     public NamedItem? Account { get; private set; }
 
     public bool IsConnected { get; private set; }
 
-    // A Resumed Session Gets Every Missed Event Replayed
     public bool Resumed { get; private set; }
 
-    // Raised On The Receive Loop, Handlers Must Return Quickly
     public event Action<DiscordMessage>? MessageReceived;
     public event Action<bool>? ConnectionChanged;
 
-    // Channels Worth Reading, Every Other Event Is Dropped Unparsed
     public Func<ulong, bool>? Watches { get; set; }
 
     #region Gateway
     public async Task RunAsync(string token, CancellationToken cancellationToken)
     {
-        // Runs Until Cancelled, Throws Only When The Token Is Refused
         _token = token;
         _sessionId = null;
         _stopReason = null;
         var failures = 0;
         while (!cancellationToken.IsCancellationRequested)
         {
-            // Only A Session Ready For A Minute Resets The Backoff
             var startedAt = DateTimeOffset.UtcNow;
             var ready = false;
             _asked = false;
@@ -121,7 +104,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                     _sessionId = null;
                 }
 
-                // Without A Code Discord Asked, Said Where It Did
                 if (closeCode is not null)
                 {
                     logger.LogInformation(
@@ -136,7 +118,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
             }
             catch (Exception exception)
             {
-                // A Dead Heartbeat Throws Cancelled, Anything Odd Retries Slower
                 ready = IsConnected;
                 if (failures == 0 || ready)
                 {
@@ -151,7 +132,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 SetConnected(false);
             }
 
-            // A Refused Token Stops Here, Never Retried
             if (_stopReason is { } reason)
             {
                 throw new UnauthorizedAccessException(reason);
@@ -160,7 +140,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
             var lasted = ready && DateTimeOffset.UtcNow - startedAt > TimeSpan.FromMinutes(1);
             failures = lasted ? 0 : failures + 1;
 
-            // Asked By Discord, Reconnect At Once Unless It Keeps Asking
             if (_asked && failures < 3)
             {
                 continue;
@@ -180,7 +159,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         var resuming = _sessionId is not null && _resumeUrl is not null;
         var buffer = new byte[64 * 1024];
 
-        // A Half Dead Network Never Hangs The Opening
         int interval;
         using (var opening = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
@@ -241,7 +219,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // False Ends The Session, Which Then Resumes Or Starts Over
         switch (payload.GetProperty("op").GetInt32())
         {
             case 0:
@@ -263,7 +240,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 logger.LogInformation("Discord Asked To Reconnect, Resuming");
                 return false;
             case 9:
-                // Not Resumable Means A Fresh Identify After A Short Wait
                 var resumable = payload.GetProperty("d").ValueKind == JsonValueKind.True;
                 _asked = true;
                 if (!resumable)
@@ -309,7 +285,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 SetConnected(true);
                 break;
             case "MESSAGE_CREATE" or "MESSAGE_UPDATE":
-                // One Odd Message Never Ends The Connection
                 try
                 {
                     if (IsWatched(data) && MessageOf(data) is { } message)
@@ -341,7 +316,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         );
         while (!cancellationToken.IsCancellationRequested)
         {
-            // No Answer To The Last Beat Means A Dead Connection
             if (!_acknowledged)
             {
                 socket.Abort();
@@ -356,7 +330,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private object IdentifyPayload()
     {
-        // Presence Unknown, So The Owner's Own Status Stays
         return new
         {
             op = 2,
@@ -420,7 +393,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // Most Events Fit One Frame, Parsed Straight From The Buffer
         var result = await socket.ReceiveAsync(buffer, cancellationToken);
         if (result.MessageType == WebSocketMessageType.Close)
         {
@@ -432,7 +404,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
             return JsonDocument.Parse(buffer.AsMemory(0, result.Count));
         }
 
-        // Ready Can Run To Megabytes, So Frames Are Joined First
         using var stream = new MemoryStream();
         stream.Write(buffer, 0, result.Count);
         while (!result.EndOfMessage)
@@ -452,14 +423,12 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private bool IsWatched(JsonElement data)
     {
-        // Only The Channel Id Is Read Before Deciding
         return Watches is not { } watches
             || (data.TryGetProperty("channel_id", out var channel) && watches(IdOf(channel)));
     }
 
     private static async Task CloseQuietlyAsync(ClientWebSocket socket, WebSocketCloseStatus status)
     {
-        // A Failed Close Changes Nothing, The Socket Is Gone
         try
         {
             if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
@@ -492,7 +461,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // A Reply Waits Like A Human Typing It
         object body = new
         {
             content,
@@ -535,7 +503,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // Claims React, Timed From The Card's Own Post
         await PauseAsync(message.SentAt, afterCard, cancellationToken);
         var sentAt = Stopwatch.GetTimestamp();
         (
@@ -557,7 +524,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // From The Card's Own Time, So Delivery Lag Counts Too
         var wait = landedAt is { } at
             ? at
                 + pause
@@ -572,7 +538,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private void NoteTrip(TimeSpan trip)
     {
-        // Rate Limit Waits Are Not The Network, So Skipped
         if (trip < s_longestTrip)
         {
             var last = Interlocked.Read(ref _tripTicks);
@@ -590,7 +555,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // Claims Count From The Card's Post, Other Presses From Now
         await PauseAsync(
             afterCard is null ? null : message.SentAt,
             afterCard ?? Chance.Between(s_shortestPress, s_longestPress),
@@ -623,7 +587,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     public async Task<NamedItem?> UserAsync(string token, CancellationToken cancellationToken)
     {
-        // Null When Discord Refuses The Token
         try
         {
             using var reply = await RequestAsync(
@@ -676,7 +639,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // Ponytail: One Page Of A Thousand, Needs Server Moderator Rights
         using var reply = await RequestAsync(
             HttpMethod.Post,
             $"guilds/{guildId}/members-search",
@@ -701,7 +663,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // Text Channels In Sidebar Order, A Line After Each Category
         using var reply = await RequestAsync(
             HttpMethod.Get,
             $"guilds/{guildId}/channels",
@@ -757,11 +718,9 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         bool read = true
     )
     {
-        // Ponytail: Method And First Two Path Parts Approximate The Bucket
         var route = $"{method} {string.Join('/', path.Split('/').Take(2))}";
         for (var attempt = 0; ; attempt++)
         {
-            // Brief Limits Are Waited Out, Long Ones Refused Without Asking
             var wait = WaitBefore(route);
             if (wait > s_longestRateWait)
             {
@@ -795,7 +754,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 continue;
             }
 
-            // A Refused Message Is A Restriction, Only Claims Go On
             var restricted =
                 response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Forbidden
                 && await IsRestrictionAsync(response, cancellationToken);
@@ -812,7 +770,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 );
             }
 
-            // A Refused Token, Or Restrictions Elsewhere, Stop Everything
             var stop =
                 response.StatusCode == HttpStatusCode.Unauthorized ? TokenRefused
                 : restricted ? "Discord Asked to Verify the Account"
@@ -828,7 +785,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 throw new UnauthorizedAccessException(stop);
             }
 
-            // A Body Nobody Reads Is Never Parsed
             response.EnsureSuccessStatusCode();
             if (!read || response.StatusCode == HttpStatusCode.NoContent)
             {
@@ -845,7 +801,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         CancellationToken cancellationToken
     )
     {
-        // A Captcha, A Verify Ask Or AutoMod Blocking A Message
         try
         {
             using var error = await JsonDocument.ParseAsync(
@@ -871,7 +826,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private TimeSpan WaitBefore(string route)
     {
-        // The Route's Own Limit Or One Holding Every Route
         var now = DateTimeOffset.UtcNow;
         return new[] { route, AnyRoute }.Max(key =>
                 _bucketResets.TryGetValue(key, out var resetAt) ? resetAt : now
@@ -883,7 +837,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         var headers = response.Headers;
         var now = DateTimeOffset.UtcNow;
 
-        // Without Discord's Bucket It Is Global Or Cloudflare's
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
             var everyRoute =
@@ -894,7 +847,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
             return;
         }
 
-        // An Emptied Bucket Waits Its Refill, Never Drawing A 429
         if (
             HeaderOf(headers, "X-RateLimit-Remaining") == "0"
             && double.TryParse(
@@ -916,7 +868,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private static DiscordMessage? MessageOf(JsonElement data)
     {
-        // Partial Updates Without An Author Are Skipped
         if (
             !data.TryGetProperty("id", out var id)
             || !data.TryGetProperty("channel_id", out var channel)
@@ -933,7 +884,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 ? EmbedOf(embeds[0])
                 : null;
 
-        // Who Is Behind It, For Mudae The Slash Command's User
         var player =
             data.TryGetProperty("interaction_metadata", out var interaction)
             && interaction.ValueKind == JsonValueKind.Object
@@ -961,7 +911,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private static NamedItem PlayerOf(JsonElement user)
     {
-        // The Display Name People See, Else The Username
         var id = IdOf(user.GetProperty("id"));
         return new NamedItem(
             id,
@@ -977,7 +926,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private static MessageEmbed EmbedOf(JsonElement embed)
     {
-        // Help Pages Keep Their Text In Fields, Cards Have None
         var fields = embed.TryGetProperty("fields", out var items)
             ? string.Join(
                 "\n",
@@ -1002,7 +950,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private static List<MessageButton> ButtonsOf(JsonElement data)
     {
-        // Buttons Sit In Rows, Each Row Holds Up To Five
         List<MessageButton> buttons = [];
         if (
             !data.TryGetProperty("components", out var rows)
@@ -1069,7 +1016,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
     private static HttpClient CreateHttpClient()
     {
-        // HTTP/2 Pings Keep It Open, Claims Skip The Handshake
         var handler = new SocketsHttpHandler
         {
             KeepAlivePingDelay = TimeSpan.FromSeconds(30),

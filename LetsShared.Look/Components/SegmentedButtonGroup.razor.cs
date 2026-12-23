@@ -8,6 +8,9 @@ public partial class SegmentedButtonGroup<TValue>
     public required IReadOnlyList<SegmentedButtonOption<TValue>> Options { get; set; }
 
     [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
     public TValue? Value { get; set; }
 
     [Parameter]
@@ -18,7 +21,6 @@ public partial class SegmentedButtonGroup<TValue>
 
     private async Task OnOptionSelectedAsync(TValue optionValue)
     {
-        // Skip When The Choice Is Already Active
         if (IsSelected(optionValue))
         {
             return;
@@ -29,4 +31,9 @@ public partial class SegmentedButtonGroup<TValue>
     }
 }
 
-public sealed record SegmentedButtonOption<TValue>(TValue Value, string Label, string? Icon = null);
+public sealed record SegmentedButtonOption<TValue>(
+    TValue Value,
+    string Label,
+    string? Icon = null,
+    string? Unavailable = null
+);

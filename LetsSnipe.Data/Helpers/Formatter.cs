@@ -14,7 +14,6 @@ public static class Formatter
 
     public static string FormatDuration(TimeSpan duration, bool seconds = true)
     {
-        // Two Largest Parts Like 2h5m, Rounded Up Without Seconds
         var total = Math.Max(0, duration.TotalSeconds);
         var whole = seconds ? (long)Math.Round(total) : (long)Math.Ceiling(total / 60) * 60;
         var parts = new (long Amount, string Unit)[]
@@ -41,7 +40,6 @@ public static class Formatter
 
     public static string FormatTime(DateTimeOffset at, DateTimeOffset now)
     {
-        // A Static Time, 13h27m Today, 23 Nov 13h27m Before
         var local = at.ToLocalTime();
         var time = local.ToString("H'h'mm'm'", s_invariant);
         return local.Date == now.ToLocalTime().Date
@@ -61,7 +59,6 @@ public static class Formatter
 
     public static string FormatSeconds(TimeSpan duration)
     {
-        // Two Decimals, Like 1.62 s, A Claim's Own Speed
         return duration.TotalSeconds.ToString("0.00", s_invariant) + " s";
     }
 

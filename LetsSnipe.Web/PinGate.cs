@@ -9,11 +9,9 @@ namespace LetsSnipe.Web;
 
 public sealed partial class PinGate
 {
-    // Five Wrong Tries Lock Sign In For Five Minutes
     private const int TriesBeforeLock = 5;
     private static readonly TimeSpan s_lockTime = TimeSpan.FromMinutes(5);
 
-    // A Ticket Turns Into The Cookie Within A Minute
     private static readonly TimeSpan s_ticketLife = TimeSpan.FromMinutes(1);
     private const string PinClaim = "Pin";
 
@@ -31,19 +29,15 @@ public sealed partial class PinGate
         _pin = pin is not null && SixDigits().IsMatch(pin) ? Encoding.UTF8.GetBytes(pin) : null;
         IsOpen = _pin is null && environment.IsDevelopment();
 
-        // A Changed PIN Changes The Stamp, Signing Every Browser Out
         _stamp = _pin is null
             ? ""
             : Convert.ToHexString(SHA256.HashData([.. "LetsSnipe:"u8, .. _pin]));
     }
 
-    // Remembered Browsers Stay Signed In This Long
     public static TimeSpan Remembered { get; } = TimeSpan.FromDays(30);
 
-    // Others Stay Signed In Half A Day At Most
     public static TimeSpan Forgotten { get; } = TimeSpan.FromHours(12);
 
-    // Open Only On This PC Without A PIN
     public bool IsOpen { get; }
 
     public bool HasPin => _pin is not null;
@@ -66,7 +60,6 @@ public sealed partial class PinGate
                 );
             }
 
-            // Digits Only, Whatever A Phone Keyboard Added Or Swapped
             var digits = string.Concat(
                 (pin ?? "").Where(char.IsDigit).Select(digit => (int)char.GetNumericValue(digit))
             );
@@ -100,7 +93,6 @@ public sealed partial class PinGate
 
     public bool TryFinish(string? ticket, out bool remember)
     {
-        // Each Ticket Works Once
         remember = false;
         if (ticket is null || !_tickets.TryRemove(ticket, out var entry))
         {
@@ -128,7 +120,6 @@ public sealed partial class PinGate
 
     public static string LocalOrHome(string? returnUrl)
     {
-        // Only Paths On This Site, Never Another One
         return returnUrl is ['/', not '/' and not '\\', ..] or "/" ? returnUrl : "/";
     }
 

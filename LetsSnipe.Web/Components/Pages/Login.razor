@@ -4,7 +4,6 @@
 
 <PageTitle>@AppInfo.DisplayName - Sign In</PageTitle>
 
-@* Sign In Panel *@
 <MudPaper Elevation="4"
           Class="rounded-panel pa-6 sign-in">
     <MudStack Spacing="4">
@@ -13,7 +12,6 @@
         </MudText>
         @if (Gate.HasPin)
         {
-            @* PIN Field *@
             <MudTextField T="string"
                           @ref="_field"
                           Value="_pin"
@@ -28,7 +26,6 @@
                           ErrorText="@_problem"
                           InputMode="InputMode.numeric"
                           autocomplete="one-time-code" />
-            @* Remember Me Checkbox *@
             <MudCheckBox T="bool"
                          @bind-Value="_remember"
                          Label="Remember Me"
@@ -36,7 +33,6 @@
                          UncheckedIcon="@Icons.Material.Rounded.CheckBoxOutlineBlank"
                          Color="Color.Info"
                          Dense />
-            @* Sign In Button *@
             <MudButton Variant="Variant.Filled"
                        Color="Color.Info"
                        Disabled="_busy"

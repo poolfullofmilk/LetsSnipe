@@ -56,7 +56,6 @@ public static class StatusTheme
 
     public static string TextOf(AgentState state)
     {
-        // Once Connected The Chip Names The Account Itself
         return state switch
         {
             AgentState.Connected => "Connected",

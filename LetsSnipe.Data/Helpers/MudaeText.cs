@@ -11,7 +11,6 @@ public static partial class MudaeText
 {
     public const ulong MudaeId = 432610292342587392;
 
-    // Every Mudae Command That Spawns A Card
     private static readonly HashSet<string> s_rollWords =
     [
         "w",
@@ -36,7 +35,6 @@ public static partial class MudaeText
 
     public static string Normalize(string? text)
     {
-        // Markdown, Invisible Marks And Custom Emoji Ids Mean Nothing Here
         var plain = (text ?? "")
             .Replace("**", "")
             .Replace("__", "")
@@ -109,7 +107,6 @@ public static partial class MudaeText
 
     public static ServerRules? ParseRules(string? content)
     {
-        // The $settings Page, Remembered For A Week
         var text = Normalize(content);
         if (!Has(text, "($setclaim)"))
         {
@@ -125,7 +122,6 @@ public static partial class MudaeText
 
     public static int? PremiumTierOf(string? content)
     {
-        // $overview Names The Tier, Without One It Is Free
         var text = Normalize(content);
         if (!Has(text, "player settings"))
         {
@@ -139,7 +135,6 @@ public static partial class MudaeText
 
     public static string? OwnerOf(string? content)
     {
-        // Replies To A Player Start With Their Name
         return ReplyOwner().Match(Normalize(content)) is { Success: true } owner
             ? owner.Groups["owner"].Value.Trim().TrimStart('@')
             : null;
@@ -147,13 +142,11 @@ public static partial class MudaeText
 
     public static bool IsRollCommand(string? content)
     {
-        // Anyone's Prefix Roll, So Replies Match Their Sender
         return CommandWord(content) is { } word && s_rollWords.Contains(word);
     }
 
     public static bool IsDailyKakeraCommand(string? content)
     {
-        // Its Reply Names Nobody, So It Matches Its Sender Too
         return CommandWord(content) is "dk" or "dailykakera";
     }
 
@@ -167,7 +160,6 @@ public static partial class MudaeText
         string? content
     )
     {
-        // Purple Or Marked Free Cost No Power
         var match = KakeraGainLine().Match(Normalize(content));
         var color = KakeraColorOf(match.Groups["emoji"].Value);
         return match.Success
@@ -182,7 +174,6 @@ public static partial class MudaeText
 
     public static bool AsksToUseDailyKakera(string? content)
     {
-        // With Power Left Mudae Asks First, A y Confirms
         return Has(Normalize(content), "do you really want to use $d");
     }
 
@@ -195,7 +186,6 @@ public static partial class MudaeText
 
     public static int? DailyKakeraTotal(string? content)
     {
-        // The Balance After $dk, Like (5,103 total)
         return TotalLine().Match(Normalize(content)) is { Success: true } match
             ? NumberOf(match.Groups["total"].Value)
             : null;
@@ -205,7 +195,6 @@ public static partial class MudaeText
         DiscordMessage message
     )
     {
-        // The $k Page, Locked Badges Read ??? And Are Skipped
         var text = Normalize(message.Embed?.Description);
         if (message.AuthorId != MudaeId || !Has(text, "into power badges"))
         {
@@ -228,7 +217,6 @@ public static partial class MudaeText
 
     public static (int Level, int? Price, List<int> Floors)? ParseTower(DiscordMessage message)
     {
-        // The $kt Page Counts Floors And Ticks The Built Ones
         var text = Normalize(message.Embed?.Description);
         return
             message.AuthorId == MudaeId
@@ -248,7 +236,6 @@ public static partial class MudaeText
 
     public static bool AsksToConfirm(DiscordMessage message)
     {
-        // Mudae's y Or n Question Before Kakera Is Spent
         return message.AuthorId == MudaeId
             && ConfirmQuestion()
                 .IsMatch(Normalize($"{message.Content}\n{message.Embed?.Description}"));
@@ -256,7 +243,6 @@ public static partial class MudaeText
 
     public static bool AsksToDivorce(DiscordMessage message, IReadOnlyList<string> names)
     {
-        // Exactly These Cards, As Mudae Names Them Before Its Question
         if (
             !AsksToConfirm(message)
             || DivorceQuestion().Match(message.Content) is not { Success: true } question
@@ -291,7 +277,6 @@ public static partial class MudaeText
         string? owner
     )
     {
-        // Own $mm Pages Only, Keyed Or Marked Cards Stay
         if (
             message.AuthorId != MudaeId
             || owner is null
@@ -333,14 +318,12 @@ public static partial class MudaeText
 
     public static bool IsTimers(string? content)
     {
-        // The Rolls Line Shows On Every $tu Layout
         var text = Normalize(content);
         return RollsLeft().IsMatch(text) && (Has(text, "claim") || Has(text, "rolls reset"));
     }
 
     public static RolledCard? ParseRoll(DiscordMessage message)
     {
-        // A Card Has A Picture, Name And Kakera Value
         if (
             message.AuthorId != MudaeId
             || message.Embed is not { AuthorName: { Length: > 0 } name, HasImage: true } embed
@@ -360,7 +343,6 @@ public static partial class MudaeText
             return null;
         }
 
-        // Mudae Marks Each Series Wisher, Their $wl Never Lists It
         var wished = Has(Normalize(message.Content), "wished by");
         return new RolledCard(
             name.Trim(),
@@ -393,7 +375,6 @@ public static partial class MudaeText
 
     public static IReadOnlyList<string>? WishlistOf(DiscordMessage message)
     {
-        // Character Wishes And Starwishes Only, Series Wishes Never Show
         if (!WishlistHeader().IsMatch(Normalize(message.Embed?.AuthorName)))
         {
             return null;
@@ -417,13 +398,11 @@ public static partial class MudaeText
 
     public static bool IsRestricted(string? content)
     {
-        // A Command Not Allowed In This Channel
         return Has(Normalize(content), "command restricted");
     }
 
     public static bool IsPremiumCommand(string? content)
     {
-        // $mk And The Like Without Premium
         return Has(Normalize(content), "this is a premium command");
     }
 
@@ -439,7 +418,6 @@ public static partial class MudaeText
 
     public static int? ClaimRefusedMinutes(string? content)
     {
-        // A Refused Claim, And When The Next One Opens
         var text = Normalize(content);
         return MinutesAfter(text, "the next interval begins in")
             ?? MinutesAfter(text, "can't claim another character for");
@@ -452,8 +430,6 @@ public static partial class MudaeText
 
     public static KakeraColor? KakeraColorOf(string? emojiName)
     {
-        // Dark And Chaos Count As The Rarest
-        // Drawn As Letters The Names Carry A Number, KakeraC2
         return emojiName?.ToLowerInvariant().TrimEnd('1', '2', '3') switch
         {
             "kakerap" => KakeraColor.Purple,
@@ -471,7 +447,6 @@ public static partial class MudaeText
 
     public static MessageButton? ClaimButtonOf(DiscordMessage message)
     {
-        // Any Live Button Other Than Kakera Or Spheres
         return message.Buttons.FirstOrDefault(button =>
             !button.Disabled
             && KakeraColorOf(button.EmojiName) is null
@@ -508,7 +483,6 @@ public static partial class MudaeText
             return null;
         }
 
-        // The Time Follows Its Phrase On The Same Line
         var match = DurationText().Match(text, start + phrase.Length);
         var hours = NumberOf(match.Groups["hours"].Value);
         var minutes = NumberOf(match.Groups["minutes"].Value);
@@ -549,7 +523,6 @@ public static partial class MudaeText
     [GeneratedRegex(@"\(series\)\s*<@!?(?<id>\d+)>", RegexOptions.IgnoreCase)]
     private static partial Regex SeriesMention();
 
-    // Hours Then Minutes, Either Part Optional
     [GeneratedRegex(
         @"\G\s*(?:(?<hours>\d+)\s*h\s*)?(?:(?<minutes>\d+)\s*min)?(?=\W|$)",
         RegexOptions.IgnoreCase
@@ -601,7 +574,6 @@ public static partial class MudaeText
     [GeneratedRegex(@"\+?(?<value>\d[\d,]*)\s*:kakera:")]
     private static partial Regex KakeraValue();
 
-    // Paged Footers End In 98 / 106, Rolls Never Do
     [GeneratedRegex(@"\d+\s*/\s*\d+\s*$")]
     private static partial Regex Paging();
 
@@ -678,7 +650,6 @@ public static partial class MudaeText
 
     private static bool SelfTestPasses()
     {
-        // Real Mudae Replies, Full And Trimmed
         var ready = ParseTimers(
             "**player2**, you __can__ claim right now! The next claim reset is in **2h 32** min.\n"
                 + "You have **17** rolls left. Next rolls reset in **6** min.\n"
@@ -701,7 +672,6 @@ public static partial class MudaeText
             "some_player_12345, the roulette is limited to 10 uses per hour. **55** min left."
         );
 
-        // A Premium Player's $tu, $settings And $overview
         var premium = ParseTimers(
             "**player1**, you can't claim for another **1h 37** min.\n"
                 + "You have **8** rolls (+**1** $mk) left. Next rolls reset in **37** min.\n"
@@ -719,7 +689,6 @@ public static partial class MudaeText
                 + "· Time before the claim reaction expires: **45** sec. ($settimer)"
         );
 
-        // A $tu With A Reset In Stock
         var stocked = ParseTimers(
             "**player1**, you __can__ claim right now! The next claim reset is in **1h 01** min.\n"
                 + "You have **0** rolls (+**1** $mk) left. Next rolls reset in **1** min.\n"
@@ -765,7 +734,6 @@ public static partial class MudaeText
                 []
             )
         );
-        // Rolls With A Footer, Series Wishes And $im Pages
         var footed = new MessageEmbed(
             "Yukari Takeba",
             "Persona 3\nClaims: #643\nLikes: #1,199\n**168**<:kakera:469835869059153940>\nReact with any emoji to claim!",
@@ -810,12 +778,10 @@ public static partial class MudaeText
                 + "You have **1** roll (+**1** $mk) left. Next rolls reset in **45** min."
         );
 
-        // Real $k And $kt Replies
         static DiscordMessage Page(string text) =>
             new(1, 2, 3, MudaeId, "", 0, new MessageEmbed(null, text, null, false), [], []);
         static DiscordMessage Said(string text) => new(1, 2, 3, MudaeId, text, 0, null, [], []);
 
-        // Real $divorce And $mm Replies
         const string divorce =
             "**Chitoge Kirisaki**, **Kaori Miyazono**, **Nico Yazawa**: Do you confirm the divorce? "
             + "(y/n/yes/no)\nCharacters divorced by $divorce are also removed from the $restorelist "
@@ -852,7 +818,6 @@ public static partial class MudaeText
             Page("Your current level is **0**\nThe next level costs **5,000**<:kakera:2>")
         );
 
-        // Built Floors Show As An Emoji
         var builtTower = ParseTower(
             Page(
                 "Your current level is <:tow1:811185249034960896>\nThe next level costs **10,000**<:kakera:2>\n[**9**] Gold keys\n☑️ [**10**] \u200b Light kakera\n[**11**] +1 roll"
@@ -862,7 +827,6 @@ public static partial class MudaeText
             "Do you really want to spend **5,000**<:kakera:2>to reach the floor **<:tow1:3>**? (y/n/yes/no)"
         );
 
-        // A Player's $wl Read By Id, Stars Mark Starwishes
         var wishlist = WishlistOf(
             new DiscordMessage(
                 1,

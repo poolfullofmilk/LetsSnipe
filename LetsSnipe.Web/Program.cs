@@ -25,7 +25,6 @@ public static class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // Console Logs, Which Azure's Log Stream Shows
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Information()
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
@@ -44,7 +43,6 @@ public static class Program
             .CreateLogger();
         builder.Host.UseSerilog();
 
-        // Closed Pages Are Forgotten Soon, The Plan's Memory Is Shared
         builder
             .Services.AddRazorComponents()
             .AddInteractiveServerComponents(options =>
@@ -56,7 +54,6 @@ public static class Program
             AppTheme.SetSnackbars(configuration.SnackbarConfiguration)
         );
 
-        // Claims And Activity In The Database, Settings In A File
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection String DefaultConnection Not Found");
         builder.Services.AddPooledDbContextFactory<LetsSnipeContext>(options =>
@@ -67,7 +64,6 @@ public static class Program
             )
         );
 
-        // A Six Digit PIN From Azure Guards Every Page
         var pinGate = new PinGate(builder.Configuration, builder.Environment);
         builder.Services.AddSingleton(pinGate);
         builder
@@ -84,7 +80,6 @@ public static class Program
                 options.SlidingExpiration = true;
                 options.Events.OnValidatePrincipal = context =>
                 {
-                    // A Changed PIN Signs Every Browser Out
                     if (!pinGate.Matches(context.Principal))
                     {
                         context.RejectPrincipal();
@@ -95,7 +90,6 @@ public static class Program
             });
         builder.Services.AddAuthorization(options =>
         {
-            // Without A PIN On This PC Every Page Stays Open
             if (pinGate.IsOpen)
             {
                 options.DefaultPolicy = new AuthorizationPolicyBuilder()
@@ -112,7 +106,6 @@ public static class Program
 
         var application = builder.Build();
 
-        // A Sleeping Database Never Holds Up The Start
         _ = MigrateAsync(application);
 
         var agent = application.Services.GetRequiredService<MudaeAgent>();
@@ -120,7 +113,6 @@ public static class Program
             ? onlyUserId
             : null;
 
-        // Claims Mailed Through Azure, When Set Up
         if (
             builder.Configuration["Email:ConnectionString"] is { Length: > 0 } connection
             && builder.Configuration["Email:SenderEmail"] is { Length: > 0 } sender
@@ -138,7 +130,6 @@ public static class Program
         application.MapStaticAssets();
         application.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
-        // The Sign In Page's Ticket Becomes The Cookie Here
         application.MapGet(
             "/Login/Finish",
             async (HttpContext context, string? ticket, string? returnUrl) =>
@@ -165,7 +156,6 @@ public static class Program
             return Results.Redirect("/Login");
         });
 
-        // Local Only, Sends A Mudae Command And Returns The Replies
         if (application.Environment.IsDevelopment())
         {
             application
@@ -191,7 +181,6 @@ public static class Program
 
     private static async Task MigrateAsync(WebApplication application)
     {
-        // Every Start Brings The Database Up To Date
         var contextFactory = application.Services.GetRequiredService<
             IDbContextFactory<LetsSnipeContext>
         >();
@@ -206,7 +195,6 @@ public static class Program
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // Rows Wait In Memory Until It Works
                 Log.Warning("Failed To Reach The Database: Error={Type}", exception.GetType().Name);
                 await Task.Delay(TimeSpan.FromMinutes(1), stopping);
             }
