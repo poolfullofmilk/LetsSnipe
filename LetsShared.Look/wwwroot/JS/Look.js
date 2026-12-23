@@ -111,7 +111,7 @@ trackDevicePixel();
 
 window.letsFade = (element) => {
     const look = getComputedStyle(document.documentElement);
-    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : parseFloat(look.getPropertyValue("--fade-time"));
+    const duration = parseFloat(look.getPropertyValue("--fade-time"));
     return element.animate({ opacity: 0 }, { duration, easing: look.getPropertyValue("--ease"), fill: "forwards" }).finished.then(() => element.remove());
 };
 

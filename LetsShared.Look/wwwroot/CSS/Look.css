@@ -957,38 +957,6 @@ body {
     animation-delay: 0s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    * {
-        transition-property: none;
-    }
-
-    .appear,
-    .mud-alert,
-    .mud-badge,
-    .mud-chip:not(.picture-chips .mud-chip),
-    .mud-chip.recording .mud-chip-icon,
-    .fade-in,
-    .page > *,
-    .mud-tab-panel-active > *,
-    .mud-skeleton-wave::after {
-        animation: none;
-    }
-
-    .mud-progress-circular .mud-progress-circular-svg {
-        animation-duration: 1ms;
-    }
-
-    *,
-    *::before,
-    *::after {
-        transition-duration: 0.01ms !important;
-    }
-
-    :where(.mud-dialog, .mud-overlay-scrim) {
-        animation-duration: 0.01ms !important;
-    }
-}
-
 .mud-alert.mud-dense {
     padding-inline: 16px;
 }
