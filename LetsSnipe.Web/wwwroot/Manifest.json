@@ -1,0 +1,30 @@
+{
+    "id": "/",
+    "name": "LetsSnipe",
+    "short_name": "LetsSnipe",
+    "description": "Your dashboard",
+    "lang": "en",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "theme_color": "#181818",
+    "background_color": "#202020",
+    "icons": [
+        {
+            "src": "/Icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        },
+        {
+            "src": "/Icon.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "/Icon.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

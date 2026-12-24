@@ -5,14 +5,8 @@
     <meta charset="utf-8" />
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color"
-          content="#141414" />
     <base href="/" />
-    <link rel="icon"
-          type="image/svg+xml"
-          href="@Assets["Images/Icon.svg"]" />
-    <link rel="apple-touch-icon"
-          href="@Assets["Images/Icon.png"]" />
+    <HomeScreen Name="@AppInfo.DisplayName" />
     <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]"
           rel="stylesheet" />
     <link href="@Assets["_content/LetsShared.Look/CSS/Look.css"]"
@@ -35,9 +29,15 @@
         </MudLink>
     </MudElement>
 
-    <script src="_framework/blazor.web.js"></script>
+    <ReconnectCard />
+    <PullReload />
+
+    <script src="_framework/blazor.web.js"
+            autostart="false">
+    </script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
     <script src="@Assets["_content/LetsShared.Look/JS/Look.js"]"></script>
+    <script>letsConnect();</script>
 </body>
 
 </html>

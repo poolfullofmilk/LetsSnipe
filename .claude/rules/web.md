@@ -22,6 +22,11 @@ paths:
 - Long text wraps in its cell, a table never scrolls sideways and nothing is wider than a phone's screen.
 - Tables are virtualized and striped by row index, or stripes flip while scrolling.
 
+## The Installed App
+
+- The icons, the start picture and the manifest are the set every web app has (`..\LetsShared\.claude\rules\look.md`): Change `Icon.svg`, then `powershell -File ..\LetsShared\HomeScreen.ps1 -Icon LetsSnipe.Web\wwwroot\Icon.svg -Folder LetsSnipe.Web\wwwroot`. The shared `HomeScreen` links them.
+- The reconnect card and the pull to reload are LetsShared's. `App.razor` starts Blazor through `letsConnect`.
+
 ## Looks Wrong, Is Not
 
 - `HistoryTable` shows the spinner and `EmptyState` in place of the table, a virtualized `MudTable` never draws `NoRecordsContent`.
