@@ -10,6 +10,8 @@ public sealed class NumberField<T> : MudNumericField<T>
         Variant = Variant.Outlined;
         Margin = Margin.Dense;
         Culture = CultureInfo.InvariantCulture;
+        if (InputMode is InputMode.numeric)
+            Pattern = @"[0-9\-]";
     }
 
     protected override void OnParametersSet()
