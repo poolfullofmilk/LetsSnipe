@@ -4,23 +4,26 @@
     <MudAppBar Elevation="4">
         <MudStack Row
                   AlignItems="AlignItems.Center"
-                  Class="mud-width-full px-2"
+                  Class="mud-width-full"
                   Spacing="2">
             <MudText Typo="Typo.h6"
                      Truncate
                      Class="mr-4 app-name">
                 @AppInfo.DisplayName
             </MudText>
-            <IconButton Icon="@Icons.Material.Rounded.SpaceDashboard"
-                        Text="Dashboard"
-                        Href="/"
-                        Color="@ColorAt("")"
-                        Placement="Placement.Bottom" />
-            <IconButton Icon="@Icons.Material.Rounded.Settings"
-                        Text="Settings"
-                        Href="Settings"
-                        Color="@ColorAt("Settings")"
-                        Placement="Placement.Bottom" />
+            <MudNavMenu Color="Color.Info"
+                        Rounded
+                        Class="bar-navigation">
+                <MudNavLink Href="/"
+                            Match="NavLinkMatch.All"
+                            Icon="@Icons.Material.Rounded.SpaceDashboard">
+                    Dashboard
+                </MudNavLink>
+                <MudNavLink Href="Settings"
+                            Icon="@Icons.Material.Rounded.Settings">
+                    Settings
+                </MudNavLink>
+            </MudNavMenu>
 
             <MudSpacer />
 
@@ -40,7 +43,9 @@
         <MudContainer MaxWidth="MaxWidth.Large"
                       Gutters="false"
                       Class="page">
-            @Body
+            <PageBoundary>
+                @Body
+            </PageBoundary>
         </MudContainer>
     </MudMainContent>
 </MudLayout>

@@ -24,15 +24,15 @@ paths:
 
 ## The Installed App
 
-- The icons, the start picture and the manifest are the set every web app has (`..\LetsShared\.claude\rules\look.md`): Change `Icon.svg`, then `powershell -File ..\LetsShared\HomeScreen.ps1 -Icon LetsSnipe.Web\wwwroot\Icon.svg -Folder LetsSnipe.Web\wwwroot`. The shared `HomeScreen` links them.
-- The reconnect card and the pull to reload are LetsShared's. `App.razor` starts Blazor through `letsConnect`.
+- The icons, the start picture and the manifest are the set every web app has (`..\LetsShared\.claude\rules\look.md`): Change `Icon.svg`, then `powershell -File ..\LetsShared\HomeScreen.ps1 -Icon LetsSnipe.Web\wwwroot\Icon.svg -Folder LetsSnipe.Web\wwwroot`. The shared `PageHead` links them.
+- The reconnect card and the pull to reload are LetsShared's. `App.razor` starts Blazor through `letsConnect`, and `/Health` is open to anyone, because behind the PIN it would reload a PIN page somebody types in.
 
 ## Looks Wrong, Is Not
 
 - `HistoryTable` shows the spinner and `EmptyState` in place of the table, a virtualized `MudTable` never draws `NoRecordsContent`.
 - The Dashboard reads no rows while it prerenders.
 - Agent changes redraw Settings only when `RedrawKey` changes and the Dashboard only when its `ShouldRender` key does: what shows or hides there goes into that key.
-- A value captured by `ChoiceSelect`'s `Attributes` needs `@` before a C# value, or it reaches MudBlazor as text.
+- `data-enhance-nav="false"` on `<body>`: with enhanced navigation a link pressed before the circuit listens is lost.
 - A number written into a `Style` uses the invariant culture, a decimal comma breaks it.
 - The token field is set, then cleared, so it empties to its placeholder. The token never shows again.
 
@@ -40,5 +40,6 @@ paths:
 
 - `/Login/Finish` takes a single use, one minute ticket in the URL, because only a request can set the cookie.
 - The cookie carries a hash of the PIN, so a new PIN signs every browser out.
+- The cookie is always `Secure`, because behind a proxy the request itself can read as HTTP. A sign in over plain HTTP works on localhost alone.
 - The PIN field is not `Immediate`, and whatever a phone's keyboard adds is dropped. A focused field keeps its text unless cleared.
 - Leaving the field with six digits already tries them, so Sign In does nothing without six, or one mistake would cost two tries.

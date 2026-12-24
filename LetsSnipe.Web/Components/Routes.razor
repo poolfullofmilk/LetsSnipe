@@ -2,7 +2,8 @@
                   IsDarkMode
                   DefaultScrollbar />
 <MudPopoverProvider />
-<MudDialogProvider CloseOnEscapeKey="true" />
+<MudDialogProvider BackdropClick="false"
+                   CloseOnEscapeKey="true" />
 <MudSnackbarProvider />
 
 <Router AppAssembly="typeof(Routes).Assembly"

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Layout;
 
@@ -14,16 +13,5 @@ public sealed partial class MainLayout
     private void SignOut()
     {
         Navigation.NavigateTo("/Logout", forceLoad: true);
-    }
-
-    private Color ColorAt(string path)
-    {
-        return string.Equals(
-            Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0],
-            path,
-            StringComparison.OrdinalIgnoreCase
-        )
-            ? Color.Info
-            : Color.Default;
     }
 }

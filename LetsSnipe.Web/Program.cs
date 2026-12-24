@@ -1,4 +1,3 @@
-using System.Reflection;
 using Azure;
 using Azure.Communication.Email;
 using LetsShared.Look;
@@ -13,8 +12,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
-using MudBlazor;
-using MudBlazor.Services;
 using Serilog;
 using Serilog.Events;
 
@@ -50,9 +47,7 @@ public static class Program
                 options.DisconnectedCircuitMaxRetained = 5;
                 options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromMinutes(1);
             });
-        builder.Services.AddMudServices(configuration =>
-            AppTheme.SetSnackbars(configuration.SnackbarConfiguration)
-        );
+        builder.Services.AddLook();
 
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection String DefaultConnection Not Found");
@@ -76,6 +71,7 @@ public static class Program
             {
                 options.LoginPath = "/Login";
                 options.Cookie.Name = AppInfo.DisplayName;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.ExpireTimeSpan = PinGate.Remembered;
                 options.SlidingExpiration = true;
                 options.Events.OnValidatePrincipal = context =>
@@ -131,11 +127,7 @@ public static class Program
         application.MapStaticAssets();
         application.MapRazorComponents<App>().AddInteractiveServerRenderMode();
         application.MapFallback(() => Results.Redirect("/NotFound"));
-        application.MapGet("/Health", () =>
-            typeof(Program)
-                .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-                ?.InformationalVersion
-        );
+        application.MapGet("/Health", () => AppBuild.Version);
 
         application.MapGet(
             "/Login/Finish",

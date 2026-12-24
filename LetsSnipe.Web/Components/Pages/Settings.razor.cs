@@ -69,12 +69,6 @@ public sealed partial class Settings : LiveComponent
 
     private IReadOnlyCollection<string> PickedRolls => [.. Agent.Settings.Rolls];
 
-    private EventCallback<IReadOnlyCollection<NamedItem>> PlayersChanged =>
-        EventCallback.Factory.Create<IReadOnlyCollection<NamedItem>>(this, SetPlayers);
-
-    private EventCallback<IReadOnlyCollection<string>> RollsChanged =>
-        EventCallback.Factory.Create<IReadOnlyCollection<string>>(this, SetRollCommands);
-
     private string[] ModeLines =>
         Agent.Settings.Solo
             ?

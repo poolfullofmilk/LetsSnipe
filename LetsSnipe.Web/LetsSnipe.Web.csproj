@@ -17,6 +17,7 @@
         <SelfContained>false</SelfContained>
         <PublishReadyToRun>true</PublishReadyToRun>
     </PropertyGroup>
+    <Import Project="..\LetsShared.Look\MudBlazor.targets" />
     <ItemGroup>
         <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
     </ItemGroup>

@@ -1,6 +1,7 @@
 using LetsSnipe.Data.Helpers;
 using LetsSnipe.Data.ViewModels.Discord;
 using LetsSnipe.Data.ViewModels.Mudae;
+using Microsoft.Extensions.Logging;
 
 namespace LetsSnipe.Services.Storage;
 
@@ -32,13 +33,13 @@ public sealed record MudaeMemory(
             >= Chance.DueAfter(readAt, TimeSpan.FromDays(6), TimeSpan.FromDays(2));
     }
 
-    public static MudaeMemory Load()
+    public static MudaeMemory Load(ILogger logger)
     {
-        return JsonFile.Read("memory.json", new MudaeMemory());
+        return JsonFile.Read("memory.json", new MudaeMemory(), logger);
     }
 
-    public void Save()
+    public void Save(ILogger logger)
     {
-        JsonFile.Write("memory.json", this);
+        JsonFile.Write("memory.json", this, logger);
     }
 }

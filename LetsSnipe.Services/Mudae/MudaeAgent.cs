@@ -29,6 +29,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
 
     private readonly Lock _gate = new();
     private readonly Lock _memoryGate = new();
+    private readonly Lock _saveGate = new();
 
     private static readonly TimeSpan s_saveDelay = TimeSpan.FromSeconds(2);
     private int _saveQueued;
@@ -53,7 +54,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
     private volatile ulong[] _watched = [];
     private volatile bool _probing;
 
-    public UserSettings Settings { get; private set; } = UserSettings.Load();
+    public UserSettings Settings { get; private set; } = UserSettings.Load(logger);
 
     public AgentStatus Status { get; private set; } = new();
 
@@ -169,7 +170,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
 
     internal ILogger Logger => logger;
 
-    internal MudaeMemory Memory { get; private set; } = MudaeMemory.Load();
+    internal MudaeMemory Memory { get; private set; } = MudaeMemory.Load(logger);
 
     internal bool PremiumStale =>
         Memory.PremiumReadAt is not { } readAt || MudaeMemory.IsStale(readAt);
@@ -178,7 +179,10 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
     {
         var previous = Settings;
         Settings = settings.Normalized();
-        Settings.Save();
+        lock (_saveGate)
+        {
+            Settings.Save(logger);
+        }
 
         if (previous.DiscordToken != Settings.DiscordToken)
         {
@@ -672,9 +676,9 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
 
     private void SaveMemory()
     {
-        lock (_memoryGate)
+        lock (_saveGate)
         {
-            Memory.Save();
+            Memory.Save(logger);
         }
     }
 

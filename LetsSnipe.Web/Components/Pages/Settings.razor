@@ -57,7 +57,6 @@
                 </SettingRow>
                 @if (Agent.Settings.Server is { } server)
                 {
-                    <MudDivider />
                     <SettingRow Title="Roll Channel">
                         <MudElement HtmlTag="div"
                                     Class="fixed-width">
@@ -69,7 +68,6 @@
                     </SettingRow>
                     @if (!Agent.Settings.Solo)
                     {
-                        <MudDivider />
                         <SettingRow Title="Private Channel">
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
@@ -89,16 +87,12 @@
                     {
                         <MudElement HtmlTag="div"
                                     Class="fixed-width">
-                            <MudTextField T="string"
-                                          Value="_tokenDraft"
-                                          ValueChanged="SignInAsync"
-                                          InputType="InputType.Password"
-                                          Placeholder="Paste Token"
-                                          Disabled="_signingIn"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          aria-label="Discord Account"
-                                          Class="my-0" />
+                            <TextField Value="@_tokenDraft"
+                                       ValueChanged="SignInAsync"
+                                       InputType="InputType.Password"
+                                       Placeholder="Paste Token"
+                                       Disabled="_signingIn"
+                                       aria-label="Discord Account" />
                         </MudElement>
                     }
                     else
@@ -122,7 +116,6 @@
                         In a browser where you are signed in to Discord, press F12, open Network and copy the authorization header of any api request. Stay signed in there, signing out ends the token
                     </MudText>
                 }
-                <MudDivider />
                 <SettingRow Title="Email Each Claim"
                             Description="@(Agent.Notify is null ? "Needs the email settings of the host" : null)"
                             Switch="Agent.Settings.EmailClaims"
@@ -139,10 +132,10 @@
                     <MudElement HtmlTag="div"
                                 Class="fixed-width">
                         <ChoiceSelect T="string"
-                                      MultiSelection="@true"
-                                      SelectedValues="@PickedRolls"
-                                      SelectedValuesChanged="@RollsChanged"
-                                      MultiSelectionTextFunc="@s_pickedText"
+                                      MultiSelection
+                                      SelectedValues="PickedRolls"
+                                      SelectedValuesChanged="SetRollCommands"
+                                      MultiSelectionTextFunc="s_pickedText"
                                       aria-label="Roll Commands">
                             @foreach (var command in UserSettings.RollChoices)
                             {
@@ -154,7 +147,6 @@
                         </ChoiceSelect>
                     </MudElement>
                 </SettingRow>
-                <MudDivider />
                 <SettingRow Title="Roll Time">
                     <SegmentedButtonGroup TValue="RollMode"
                                           Label="Roll Time"
@@ -162,33 +154,27 @@
                                           Value="Agent.Settings.RollMode"
                                           ValueChanged="@(mode => Agent.Apply(Agent.Settings with { RollMode = mode }))" />
                 </SettingRow>
-                <MudDivider />
                 <SettingRow Title="Kakera and Dailies"
                             Switch="Agent.Settings.KakeraAndDailies"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { KakeraAndDailies = on }))" />
-                <MudDivider />
                 <SettingRow Title="Buy Upgrades"
                             Switch="Agent.Settings.BuyUpgrades"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { BuyUpgrades = on }))" />
-                <MudDivider />
                 <SettingRow Title="Divorce Low Cards"
                             Description="Once a day, for good, cards with a key or a $note stay"
                             Switch="Agent.Settings.DivorceCards"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { DivorceCards = on }))">
                     <MudElement HtmlTag="div"
                                 Class="short-width">
-                        <MudNumericField T="int"
-                                         Value="Agent.Settings.DivorceKakera"
-                                         ValueChanged="@(value => Agent.Apply(Agent.Settings with { DivorceKakera = value }))"
-                                         Label="Under"
-                                         Min="1"
-                                         Max="100000"
-                                         HideSpinButtons
-                                         Adornment="Adornment.End"
-                                         AdornmentText="ka"
-                                         Variant="Variant.Outlined"
-                                         Margin="Margin.Dense"
-                                         Class="my-0" />
+                        <NumberField T="int"
+                                     Value="Agent.Settings.DivorceKakera"
+                                     ValueChanged="@(value => Agent.Apply(Agent.Settings with { DivorceKakera = value }))"
+                                     Label="Under"
+                                     Min="1"
+                                     Max="100000"
+                                     HideSpinButtons
+                                     Adornment="Adornment.End"
+                                     AdornmentText="ka" />
                     </MudElement>
                 </SettingRow>
             </Panel>
@@ -201,34 +187,29 @@
                                 SwitchChanged="@(on => ApplyAsync(Agent.Settings with { ClaimFromOthers = on }))" />
                     @if (Agent.Settings.Snipes)
                     {
-                        <MudDivider />
                         <SettingRow Title="Only Above"
                                     Description="Wishes at any value">
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
-                                <MudNumericField T="int"
-                                                 Value="Agent.Settings.ClaimKakera"
-                                                 ValueChanged="@(value => Agent.Apply(Agent.Settings with { ClaimKakera = value }))"
-                                                 Min="1"
-                                                 Max="100000"
-                                                 HideSpinButtons
-                                                 Adornment="Adornment.End"
-                                                 AdornmentText="ka"
-                                                 Variant="Variant.Outlined"
-                                                 Margin="Margin.Dense"
-                                                 aria-label="Only Above"
-                                                 Class="my-0" />
+                                <NumberField T="int"
+                                             Value="Agent.Settings.ClaimKakera"
+                                             ValueChanged="@(value => Agent.Apply(Agent.Settings with { ClaimKakera = value }))"
+                                             Min="1"
+                                             Max="100000"
+                                             HideSpinButtons
+                                             Adornment="Adornment.End"
+                                             AdornmentText="ka"
+                                             aria-label="Only Above" />
                             </MudElement>
                         </SettingRow>
-                        <MudDivider />
                         <SettingRow Title="From">
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
                                 <ChoiceSelect T="NamedItem"
-                                              MultiSelection="@true"
-                                              SelectedValues="@PickedPlayers"
-                                              SelectedValuesChanged="@PlayersChanged"
-                                              MultiSelectionTextFunc="@s_pickedText"
+                                              MultiSelection
+                                              SelectedValues="PickedPlayers"
+                                              SelectedValuesChanged="SetPlayers"
+                                              MultiSelectionTextFunc="s_pickedText"
                                               ToStringFunc="NameOf"
                                               Placeholder="Everyone"
                                               Disabled="@(_players.Count == 0)"
@@ -243,20 +224,15 @@
                                 </ChoiceSelect>
                             </MudElement>
                         </SettingRow>
-                        <MudDivider />
                         <SettingRow Title="Reply When Tagged"
                                     Description="Commas part several replies, one is picked">
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
-                                <MudTextField T="string"
-                                              Value="Agent.Settings.TagReply"
-                                              ValueChanged="@(reply => Agent.Apply(Agent.Settings with { TagReply = reply }))"
-                                              MaxLength="UserSettings.ReplyLength"
-                                              Placeholder="Nothing"
-                                              Variant="Variant.Outlined"
-                                              Margin="Margin.Dense"
-                                              aria-label="Reply When Tagged"
-                                              Class="my-0" />
+                                <TextField Value="@Agent.Settings.TagReply"
+                                           ValueChanged="@(reply => Agent.Apply(Agent.Settings with { TagReply = reply }))"
+                                           MaxLength="UserSettings.ReplyLength"
+                                           Placeholder="Nothing"
+                                           aria-label="Reply When Tagged" />
                             </MudElement>
                         </SettingRow>
                     }

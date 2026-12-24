@@ -12,21 +12,18 @@
         </MudText>
         @if (Gate.HasPin)
         {
-            <MudTextField T="string"
-                          @ref="_field"
-                          Value="_pin"
-                          ValueChanged="PinChangedAsync"
-                          Label="PIN"
-                          InputType="InputType.Password"
-                          Variant="Variant.Outlined"
-                          Margin="Margin.Dense"
-                          MaxLength="6"
-                          AutoFocus
-                          Disabled="_busy"
-                          Error="@(_problem is not null)"
-                          ErrorText="@_problem"
-                          InputMode="InputMode.numeric"
-                          autocomplete="one-time-code" />
+            <TextField @ref="_field"
+                       Value="@_pin"
+                       ValueChanged="PinChangedAsync"
+                       Label="PIN"
+                       InputType="InputType.Password"
+                       MaxLength="6"
+                       AutoFocus
+                       Disabled="_busy"
+                       Error="@(_problem is not null)"
+                       ErrorText="@_problem"
+                       InputMode="InputMode.numeric"
+                       autocomplete="one-time-code" />
             <MudCheckBox T="bool"
                          @bind-Value="_remember"
                          Label="Remember Me"

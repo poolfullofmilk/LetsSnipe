@@ -11,6 +11,8 @@ paths:
 # Data
 
 - `settings.json` (`UserSettings`, the token in plain text) and `memory.json` (`MudaeMemory`) lie in `%AppData%\LetsSnipe Debug` in Debug, `$XDG_CONFIG_HOME/LetsSnipe` on Linux.
+- `JsonFile` asks again for a second while a file is busy and moves a damaged one to `.damaged` beside it, the token with it. One it could not read is never written over, so what changes until the next start is lost.
+- `MudaeAgent` saves under `_saveGate`, never under `_memoryGate`: a save may wait that second, and the receive loop takes the other.
 - `AppInfo.DataDirectory` asks with `SpecialFolderOption.Create`, else Linux answers an empty path for a missing folder.
 - Claims and activity: LocalDB `LetsSnipe` in Development, the configured SQL Server otherwise. The app migrates it at start, so a deploy migrates production.
 - A sleeping database never holds up the start or the play: `History.Add` only queues a row, its own loop writes them in order.

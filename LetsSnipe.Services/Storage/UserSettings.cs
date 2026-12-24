@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using LetsSnipe.Data.Enums;
 using LetsSnipe.Data.ViewModels.Discord;
+using Microsoft.Extensions.Logging;
 
 namespace LetsSnipe.Services.Storage;
 
@@ -58,14 +59,14 @@ public sealed record UserSettings(
         return options.Length > 0 ? options[Random.Shared.Next(options.Length)] : null;
     }
 
-    public static UserSettings Load()
+    public static UserSettings Load(ILogger logger)
     {
-        return JsonFile.Read("settings.json", new UserSettings()).Normalized();
+        return JsonFile.Read("settings.json", new UserSettings(), logger).Normalized();
     }
 
-    public void Save()
+    public void Save(ILogger logger)
     {
-        JsonFile.Write("settings.json", this);
+        JsonFile.Write("settings.json", this, logger);
     }
 
     public UserSettings Normalized()

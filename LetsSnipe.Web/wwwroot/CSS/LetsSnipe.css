@@ -173,6 +173,16 @@
         display: none;
     }
 
+    .bar-navigation {
+        margin-inline-start: 0;
+    }
+
+        .bar-navigation .mud-nav-link {
+            gap: 0;
+            padding-inline: 8px;
+            font-size: 0;
+        }
+
     .fixed-width {
         width: 40%;
     }
