@@ -8,7 +8,7 @@ using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Pages;
 
-public partial class Settings : LiveComponent
+public sealed partial class Settings : LiveComponent
 {
     [Inject]
     public required ISnackbar Snackbar { get; set; }
@@ -53,6 +53,8 @@ public partial class Settings : LiveComponent
     private string? _tokenDraft;
     private bool _signingIn;
 
+    private bool EmailDisabled => Agent.Notify is null && !Agent.Settings.EmailClaims;
+
     private NamedItem? SelectedGuild =>
         _guilds.FirstOrDefault(guild => guild.Id == Agent.Settings.Server?.GuildId);
 
@@ -79,13 +81,13 @@ public partial class Settings : LiveComponent
             [
                 "For a server where only you play",
                 "Rolls every hour and takes the best card of every claim",
-                "Sleeps from about 1:00 to 7:00",
+                "Sleeps from about 01:00 to 07:00",
             ]
             :
             [
                 "For a server where others play too",
                 "Rolls in a quarter of the hours and takes your best card",
-                "Sleeps from about midnight to 8:00",
+                "Sleeps from about 00:00 to 08:00",
                 Agent.Settings.Snipes
                     ? $"Takes at most {UserSettings.LayLowSteals} cards a day from others"
                     : "Never touches what others roll",
@@ -122,7 +124,7 @@ public partial class Settings : LiveComponent
         }
 
         await LoadServersAsync();
-        _players = await Agent.PlayersAsync(CancellationToken.None);
+        _players = await Agent.PlayersAsync();
     }
 
     private static string? NameOf(NamedItem? item)
@@ -139,14 +141,14 @@ public partial class Settings : LiveComponent
 
         try
         {
-            _guilds = await Agent.GuildsAsync(CancellationToken.None);
+            _guilds = await Agent.GuildsAsync();
 
             if (
                 Agent.Settings.Server is { } server
                 && _guilds.Any(guild => guild.Id == server.GuildId)
             )
             {
-                _channels = await Agent.TextChannelsAsync(server.GuildId, CancellationToken.None);
+                _channels = await Agent.TextChannelsAsync(server.GuildId);
             }
         }
         catch (Exception exception)
@@ -171,7 +173,7 @@ public partial class Settings : LiveComponent
         _tokenDraft = token;
         try
         {
-            var (account, kept) = await Agent.SignInAsync(token, CancellationToken.None);
+            var (account, kept) = await Agent.SignInAsync(token);
             if (!kept)
             {
                 Snackbar.Add(
@@ -202,7 +204,7 @@ public partial class Settings : LiveComponent
     private async Task ApplyAsync(UserSettings settings)
     {
         Agent.Apply(settings);
-        _players = await Agent.PlayersAsync(CancellationToken.None);
+        _players = await Agent.PlayersAsync();
     }
 
     private async Task SetGuildAsync(NamedItem? guild)
@@ -215,7 +217,7 @@ public partial class Settings : LiveComponent
         List<NamedItem> channels;
         try
         {
-            channels = await Agent.TextChannelsAsync(guild.Id, CancellationToken.None);
+            channels = await Agent.TextChannelsAsync(guild.Id);
         }
         catch (Exception exception)
             when (exception
@@ -256,7 +258,7 @@ public partial class Settings : LiveComponent
                 ClaimFromOthers = false,
             }
         );
-        _players = await Agent.PlayersAsync(CancellationToken.None);
+        _players = await Agent.PlayersAsync();
     }
 
     private void SetChannel(NamedItem channel, bool isPrivate)

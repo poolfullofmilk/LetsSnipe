@@ -1,10 +1,11 @@
 <MudStack Row
           AlignItems="AlignItems.Center"
-          Spacing="2">
+          Spacing="2"
+          Style="min-width: 0">
     <DiscordAvatar Name="@Name"
                    ImageUrl="@ImageUrl" />
     <MudText Typo="Typo"
-             Class="ellipsis">
+             Truncate>
         @Name
     </MudText>
 </MudStack>

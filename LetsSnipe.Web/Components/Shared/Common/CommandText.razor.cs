@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class CommandText
+public sealed partial class CommandText
 {
     [Parameter]
     public required string Text { get; set; }
@@ -16,7 +16,7 @@ public partial class CommandText
             .Split(Text)
             .Where(part => part.Length > 0)
             .Select(part =>
-                part.StartsWith('[') && part.EndsWith(']') ? (part[1..^1], false, true)
+                part.StartsWith('[') && part.EndsWith(']') ? (part[1..^1], false, Link is not null)
                 : part.TrimEnd(')').EndsWith(" ka") ? (part.Trim('(', ')'), true, false)
                 : (part, part.StartsWith('$'), false)
             );

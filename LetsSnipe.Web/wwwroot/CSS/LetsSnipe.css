@@ -112,6 +112,10 @@
         line-height: 1.2;
     }
 
+    .agent-chip b {
+        overflow-wrap: anywhere;
+    }
+
 .stat-line {
     display: flex;
     align-items: center;
@@ -151,7 +155,7 @@
 }
 
 .live .mud-button-icon-start {
-    animation: record-pulse 2s steps(1) infinite;
+    animation: record-pulse 2s steps(1) 3;
 }
 
 .turning svg {
@@ -165,10 +169,6 @@
 }
 
 @media (max-width: 760px) {
-    :root {
-        --page-gutter: 16px;
-    }
-
     .app-name {
         display: none;
     }

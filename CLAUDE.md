@@ -41,4 +41,5 @@ The long guide of before and the comments that gave reasons are at `git show 91a
 - The site stays behind its PIN, and playing never starts before somebody presses Start.
 - `dotnet run --project LetsSnipe.Web` serves http://localhost:5090 on LocalDB. Locally without a PIN every page is open.
 - A self test runs when a Debug build first uses its class, so a file-based app on `LetsSnipe.Data` that touches the class runs it without signing in anywhere.
+- After a deploy `/Health` names the pushed commit.
 - Locally `POST /Dev/Command` sends a command in the roll channel (or `?channel=`) and returns Mudae's messages of the next 5 seconds. Only in a server of the owner's own.

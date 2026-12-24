@@ -7,7 +7,7 @@ using static LetsSnipe.Web.Components.Shared.Common.StatCard;
 
 namespace LetsSnipe.Web.Components.Shared.Status;
 
-public partial class ServerCard : LiveComponent
+public sealed partial class ServerCard : LiveComponent
 {
     protected override TimeSpan? TickEvery => TimeSpan.FromSeconds(1);
 
@@ -17,8 +17,8 @@ public partial class ServerCard : LiveComponent
     private string TagOf(ChannelStatus channel)
     {
         var settings = Agent.Settings;
-        return settings.Restricted ? "Only Claims"
-            : Agent.Asleep ? "Asleep"
+        return settings is { Enabled: true, Restricted: true } ? "Only Claims"
+            : settings.Enabled && Agent.Asleep ? "Asleep"
             : channel.IsRolling ? "Rolling"
             : settings.Solo ? "Solo"
             : "Lay Low";
@@ -55,11 +55,13 @@ public partial class ServerCard : LiveComponent
             StatusTheme.IconOf(ActivityKind.Roll),
             "Roll Now",
             !Agent.CanRollNow,
-            Agent.RollNow
+            RollNowAsync
         );
         var mk = channel.MkRolls > 0 ? $"+{channel.MkRolls} $mk, " : "";
 
-        var running = settings.Enabled && Agent.Status.State == AgentState.Connected;
+        var running =
+            settings is { Enabled: true, Restricted: false }
+            && Agent.Status.State == AgentState.Connected;
         var plan =
             running && channel.CanClaim == true && channel.HasRolls
                 ? channel.PlanRolls(settings.RollMode, settings.Mode)
@@ -71,9 +73,9 @@ public partial class ServerCard : LiveComponent
                     "Rolls",
                     left,
                     channel.RollsResetAt is not { } reset ? mk.TrimEnd(',', ' ')
-                        : plan is { Rests: true } ? $"{mk}Resting, Reset in {Until(reset)}"
+                        : plan is { Rests: true } ? $"{mk}Resting, Resets in {Until(reset)}"
                         : plan?.At > now ? $"{mk}Rolling in {Until(plan.Value.At)}"
-                        : $"{mk}Reset in {Until(reset)}",
+                        : $"{mk}Resets in {Until(reset)}",
                     Color.Default,
                     rollNow
                 );
@@ -92,6 +94,12 @@ public partial class ServerCard : LiveComponent
             Meter: powerNow is { } fill ? new StatMeter(fill, channel.PowerCost) : null
         );
         return [claim, rolls, power];
+    }
+
+    private Task RollNowAsync()
+    {
+        Agent.RollNow();
+        return Task.CompletedTask;
     }
 
     private static string ResetText(string verb, DateTimeOffset? at)

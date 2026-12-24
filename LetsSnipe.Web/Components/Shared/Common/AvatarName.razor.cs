@@ -3,7 +3,7 @@ using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class AvatarName
+public sealed partial class AvatarName
 {
     [Parameter]
     public required string Name { get; set; }

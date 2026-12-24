@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class HistoryTable<T>
+public sealed partial class HistoryTable<T>
 {
     private const float RowHeight = 33;
 
@@ -11,6 +11,9 @@ public partial class HistoryTable<T>
 
     [Parameter]
     public IReadOnlyList<T>? Items { get; set; }
+
+    [Parameter]
+    public bool Failed { get; set; }
 
     [Parameter]
     public required RenderFragment HeaderContent { get; set; }
@@ -24,7 +27,7 @@ public partial class HistoryTable<T>
     [Parameter]
     public required string EmptyText { get; set; }
 
-    private bool Loading => Items is null || !RendererInfo.IsInteractive;
+    private bool Loading => (Items is null && !Failed) || !RendererInfo.IsInteractive;
 
     private static string? StripeOf(T item, int index)
     {

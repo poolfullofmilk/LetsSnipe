@@ -30,12 +30,14 @@ public sealed record AgentStatus
             && readyAt <= now
             && DailyKakeraStock is { } stock
             && stock < capacity
-            ? this with
-            {
-                DailyKakeraStock = stock + 1,
-                DailyKakeraFull = stock + 1 >= capacity,
-                DailyKakeraAt = stock + 1 >= capacity ? readyAt : readyAt + DailyKakeraCooldown,
-            }
+            ? (
+                this with
+                {
+                    DailyKakeraStock = stock + 1,
+                    DailyKakeraFull = stock + 1 >= capacity,
+                    DailyKakeraAt = stock + 1 >= capacity ? readyAt : readyAt + DailyKakeraCooldown,
+                }
+            ).AdvancedTo(now)
             : this;
     }
 }

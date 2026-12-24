@@ -8,10 +8,13 @@ using static LetsSnipe.Web.Components.Shared.Common.StatCard;
 
 namespace LetsSnipe.Web.Components.Shared.Status;
 
-public partial class AccountCard : LiveComponent
+public sealed partial class AccountCard : LiveComponent
 {
     [Parameter]
     public IReadOnlyList<Claim>? Claims { get; set; }
+
+    [Parameter]
+    public bool Failed { get; set; }
 
     protected override TimeSpan? TickEvery => TimeSpan.FromSeconds(15);
 
@@ -59,7 +62,7 @@ public partial class AccountCard : LiveComponent
                 : $"Best [{best.CharacterName}] ({Formatter.FormatKakera(best.KakeraValue)})",
             Color.Default,
             Link: best?.Link,
-            Loading: Claims is null
+            Loading: Claims is null && !Failed
         );
     }
 

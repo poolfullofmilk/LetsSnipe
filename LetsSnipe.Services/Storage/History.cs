@@ -2,43 +2,45 @@ using LetsSnipe.Data;
 using LetsSnipe.Data.Enums;
 using LetsSnipe.Data.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace LetsSnipe.Services.Storage;
 
-public sealed class History(IDbContextFactory<LetsSnipeContext> contextFactory)
+public sealed class History(
+    IDbContextFactory<LetsSnipeContext> contextFactory,
+    ILogger<History> logger
+) : BackgroundService
 {
     private const int MostUnsaved = 200;
+    private static readonly TimeSpan s_retryDelay = TimeSpan.FromMinutes(1);
+
+    private readonly Lock _gate = new();
     private readonly List<object> _unsaved = [];
-    private readonly SemaphoreSlim _saving = new(1, 1);
+    private readonly SemaphoreSlim _added = new(0);
+    private bool _failing;
 
     public event Action<bool>? Changed;
 
-    public async Task AddActivityAsync(
-        ulong guildId,
-        ActivityKind kind,
-        string text,
-        string? link,
-        Claim? claim,
-        CancellationToken cancellationToken
-    )
+    public void Add(ulong guildId, ActivityKind kind, string text, string? link, Claim? claim)
     {
-        var now = DateTimeOffset.UtcNow;
-        var activity = new Activity
+        lock (_gate)
         {
-            GuildId = guildId,
-            OccurredAt = now,
-            Kind = kind,
-            Text = text.Length > 500 ? text[..500] : text,
-            Link = link,
-        };
-        claim?.GuildId = guildId;
-        claim?.ClaimedAt = now;
-        await _saving.WaitAsync(cancellationToken);
-        try
-        {
-            _unsaved.Add(activity);
+            var now = DateTimeOffset.UtcNow;
+            _unsaved.Add(
+                new Activity
+                {
+                    GuildId = guildId,
+                    OccurredAt = now,
+                    Kind = kind,
+                    Text = text.Length > 500 ? text[..500] : text,
+                    Link = link,
+                }
+            );
             if (claim is not null)
             {
+                claim.GuildId = guildId;
+                claim.ClaimedAt = now;
                 _unsaved.Add(claim);
             }
 
@@ -46,19 +48,65 @@ public sealed class History(IDbContextFactory<LetsSnipeContext> contextFactory)
             {
                 _unsaved.RemoveRange(0, _unsaved.Count - MostUnsaved);
             }
-
-            await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-            context.AddRange(_unsaved);
-            await context.SaveChangesAsync(cancellationToken);
-            claim ??= _unsaved.OfType<Claim>().FirstOrDefault();
-            _unsaved.Clear();
         }
-        finally
+
+        _added.Release();
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
         {
-            _saving.Release();
+            await _added.WaitAsync(
+                _failing ? s_retryDelay : Timeout.InfiniteTimeSpan,
+                stoppingToken
+            );
+            await SaveAsync(CancellationToken.None);
+        }
+    }
+
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
+    }
+
+    private async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        List<object> rows;
+        lock (_gate)
+        {
+            rows = [.. _unsaved];
         }
 
-        Changed?.Invoke(claim is not null);
+        try
+        {
+            if (rows.Count > 0)
+            {
+                await using var context = await contextFactory.CreateDbContextAsync(
+                    cancellationToken
+                );
+                context.AddRange(rows);
+                await context.SaveChangesAsync(cancellationToken);
+                lock (_gate)
+                {
+                    _unsaved.RemoveAll(rows.Contains);
+                }
+
+                Changed?.Invoke(rows.Exists(row => row is Claim));
+            }
+
+            _failing = false;
+        }
+        catch (Exception exception)
+        {
+            if (!_failing)
+            {
+                logger.LogError("Failed To Save Activity: Error={Type}", exception.GetType().Name);
+            }
+
+            _failing = true;
+        }
     }
 
     public async Task<List<Claim>> RecentClaimsAsync(

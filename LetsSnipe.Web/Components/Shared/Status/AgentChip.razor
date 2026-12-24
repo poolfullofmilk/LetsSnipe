@@ -9,7 +9,7 @@
     @if (Agent.Status is { State: AgentState.Connected, UserName: { } name })
     {
         <MudElement HtmlTag="span">
-            Signed in as <strong>@name</strong>
+            Signed in as <MudElement HtmlTag="b">@name</MudElement>
         </MudElement>
     }
     else

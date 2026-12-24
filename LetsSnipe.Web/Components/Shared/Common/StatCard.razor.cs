@@ -4,7 +4,7 @@ using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class StatCard
+public sealed partial class StatCard
 {
     [Parameter]
     public required string Name { get; set; }
@@ -32,7 +32,7 @@ public partial class StatCard
         bool Loading = false
     );
 
-    public sealed record StatAction(string Icon, string Text, bool Disabled, Action Run);
+    public sealed record StatAction(string Icon, string Text, bool Disabled, Func<Task> Run);
 
     public sealed record StatMeter(int Percent, int? Mark = null, bool WithValue = false);
 

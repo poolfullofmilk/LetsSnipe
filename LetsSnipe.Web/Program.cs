@@ -1,3 +1,4 @@
+using System.Reflection;
 using Azure;
 using Azure.Communication.Email;
 using LetsShared.Look;
@@ -29,7 +30,6 @@ public static class Program
             .MinimumLevel.Information()
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
-            .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
             .MinimumLevel.Override(
                 "LetsSnipe",
                 builder.Environment.IsDevelopment()
@@ -102,6 +102,7 @@ public static class Program
         builder.Services.AddSingleton<History>();
         builder.Services.AddSingleton<DiscordGateway>();
         builder.Services.AddSingleton<MudaeAgent>();
+        builder.Services.AddHostedService(provider => provider.GetRequiredService<History>());
         builder.Services.AddHostedService(provider => provider.GetRequiredService<MudaeAgent>());
 
         var application = builder.Build();
@@ -129,6 +130,12 @@ public static class Program
         application.UseAntiforgery();
         application.MapStaticAssets();
         application.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+        application.MapFallback(() => Results.Redirect("/NotFound"));
+        application.MapGet("/Health", () =>
+            typeof(Program)
+                .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion
+        );
 
         application.MapGet(
             "/Login/Finish",
@@ -185,6 +192,7 @@ public static class Program
             IDbContextFactory<LetsSnipeContext>
         >();
         var stopping = application.Lifetime.ApplicationStopping;
+        var told = false;
         while (!stopping.IsCancellationRequested)
         {
             try
@@ -195,7 +203,15 @@ public static class Program
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                Log.Warning("Failed To Reach The Database: Error={Type}", exception.GetType().Name);
+                if (!told)
+                {
+                    told = true;
+                    Log.Warning(
+                        "Failed To Reach The Database: Error={Type}",
+                        exception.GetType().Name
+                    );
+                }
+
                 await Task.Delay(TimeSpan.FromMinutes(1), stopping);
             }
         }

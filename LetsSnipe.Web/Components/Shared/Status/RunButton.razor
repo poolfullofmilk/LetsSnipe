@@ -15,17 +15,17 @@
     else
     {
         <IconButton Icon="@Icons.Material.Rounded.Refresh"
-                    Text="Check Timers, Rules and Wishlists Now"
+                    Text="Check Now"
                     Placement="Placement.Bottom"
                     Busy="Checking"
-                    Disabled="@(!Checking && !Agent.CanCheck)"
+                    Disabled="CheckDisabled"
                     OnClick="Agent.CheckNow" />
     }
     <MudButton Variant="Variant.Filled"
                Color="Color.Error"
                Size="Size.Small"
                StartIcon="@Icons.Material.Rounded.Stop"
-               Class="live"
+               Class="@(Agent.Status.State == AgentState.Connected ? "live" : null)"
                OnClick="Stop">
         Stop
     </MudButton>

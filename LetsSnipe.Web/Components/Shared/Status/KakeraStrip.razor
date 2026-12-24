@@ -1,38 +1,42 @@
 @inherits LiveComponent
 
 <MudPaper Elevation="4"
-          Class="rounded-panel px-6 pt-4 pb-4">
+          Class="rounded-panel px-6 py-4">
     <MudGrid Spacing="4">
 
         @foreach (var stat in Stats)
         {
             <MudItem xs="6"
                      md="3">
-                <StatCell Stat="stat" />
+                <StatCell Stat="stat"
+                          Busy="Busy" />
             </MudItem>
         }
-        <MudItem xs="6"
-                 md="3">
-            <MudText Typo="Typo.caption"
-                     Class="mud-text-secondary d-block">
-                Badges
-            </MudText>
-            <MudStack Row
-                      Wrap="Wrap.Wrap"
-                      Spacing="1"
-                      Class="pt-1">
-                @foreach (var (badge, level) in Badges)
-                {
-                    <MudChip T="string"
-                             Color="Color.Info"
-                             Size="Size.Small"
-                             Variant="Variant.Text"
-                             Class="ma-0">
-                        @badge @KakeraBook.Numeral(level)
-                    </MudChip>
-                }
-            </MudStack>
-        </MudItem>
+        @if (Badges is { Count: > 0 } badges)
+        {
+            <MudItem xs="6"
+                     md="3">
+                <MudText Typo="Typo.caption"
+                         Class="mud-text-secondary d-block">
+                    Badges
+                </MudText>
+                <MudStack Row
+                          Wrap="Wrap.Wrap"
+                          Spacing="1"
+                          Class="pt-1">
+                    @foreach (var (badge, level) in badges)
+                    {
+                        <MudChip T="string"
+                                 Color="Color.Info"
+                                 Size="Size.Small"
+                                 Variant="Variant.Text"
+                                 Class="ma-0">
+                            @badge @KakeraBook.Numeral(level)
+                        </MudChip>
+                    }
+                </MudStack>
+            </MudItem>
+        }
 
     </MudGrid>
 </MudPaper>

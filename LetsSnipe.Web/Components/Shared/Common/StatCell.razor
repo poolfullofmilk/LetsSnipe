@@ -26,12 +26,12 @@
 }
 else
 {
-    @if (Stat.Meter is null or { WithValue: true } || Stat.Value is null)
+    @if (ShowsValue)
     {
         <MudText Typo="Typo.h6"
                  Color="ValueColor"
-                 Class="ellipsis">
-            @(Stat.Value ?? "-")
+                 Truncate>
+            <CommandText Text="@(Stat.Value ?? "-")" />
         </MudText>
     }
     @if (Stat is { Meter: { } meter, Value: not null })
@@ -55,7 +55,7 @@ else
 }
 <MudText Typo="Typo.body2"
          Class="mud-text-secondary stat-detail">
-    @if (!Spins && Stat.Value is not null)
+    @if (ShowsDetail)
     {
         <CommandText Text="@Stat.Detail"
                      Link="@Stat.Link" />

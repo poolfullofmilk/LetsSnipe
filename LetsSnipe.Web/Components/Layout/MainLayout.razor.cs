@@ -3,7 +3,7 @@ using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Layout;
 
-public partial class MainLayout
+public sealed partial class MainLayout
 {
     [Inject]
     public required NavigationManager Navigation { get; set; }

@@ -8,7 +8,7 @@ paths:
 
 ## Texts
 
-- `$commands` and `ka` amounts in a label, item, row or cell go through `CommandText`, so they read like Discord's inline code. `[Name]` becomes the link to the message.
+- `$commands` and `ka` amounts in a label, row or cell go through `CommandText`, so they read like Discord's inline code. `[Name]` becomes the link to the message.
 - An activity row explains itself: what happened, the values and why (`Claimed [Reze] (410 ka) in 4.2 s, Best Roll`). One row per batch, never one per card.
 - Countdowns are the two largest parts without a space (`2h5m`). Seconds only where the time is exact (claim, rolls, the hour's session), else rounded up to the minute like Mudae.
 - Table times never tick: `13h27m` today, `23 Nov 13h27m` before.
@@ -41,3 +41,4 @@ paths:
 - `/Login/Finish` takes a single use, one minute ticket in the URL, because only a request can set the cookie.
 - The cookie carries a hash of the PIN, so a new PIN signs every browser out.
 - The PIN field is not `Immediate`, and whatever a phone's keyboard adds is dropped. A focused field keeps its text unless cleared.
+- Leaving the field with six digits already tries them, so Sign In does nothing without six, or one mistake would cost two tries.

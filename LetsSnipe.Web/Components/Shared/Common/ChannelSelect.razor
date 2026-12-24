@@ -3,7 +3,7 @@
               ValueChanged="PickAsync"
               ToStringFunc="ChannelText"
               Placeholder="Pick Channel"
-              Disabled="@Disabled">
+              aria-label="@Label">
     @foreach (var channel in Channels)
     {
         <MudSelectItem Value="channel"

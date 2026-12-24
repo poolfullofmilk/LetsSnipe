@@ -3,8 +3,11 @@ using Microsoft.AspNetCore.Components;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class ChannelSelect
+public sealed partial class ChannelSelect
 {
+    [Parameter]
+    public required string Label { get; set; }
+
     [Parameter]
     public required List<NamedItem> Channels { get; set; }
 
@@ -13,9 +16,6 @@ public partial class ChannelSelect
 
     [Parameter]
     public EventCallback<NamedItem> PickedChanged { get; set; }
-
-    [Parameter]
-    public bool Disabled { get; set; }
 
     private NamedItem? PickedChannel => Channels.FirstOrDefault(channel => channel.Id == PickedId);
 

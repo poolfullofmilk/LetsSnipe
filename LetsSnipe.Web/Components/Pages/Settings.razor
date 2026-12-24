@@ -12,6 +12,7 @@
                       Class="rounded-panel px-6 pt-2 pb-4">
                 <SettingRow Title="Mode">
                     <SegmentedButtonGroup TValue="PlayMode"
+                                          Label="Mode"
                                           Options="s_playModes"
                                           Value="Agent.Settings.Mode"
                                           ValueChanged="@(mode => ApplyAsync(Agent.Settings with { Mode = mode }))" />
@@ -42,7 +43,8 @@
                                       ValueChanged="SetGuildAsync"
                                       ToStringFunc="NameOf"
                                       Placeholder="@(Agent.HasToken ? "Pick Server" : "Paste Token First")"
-                                      Disabled="@(_guilds.Count == 0)">
+                                      Disabled="@(_guilds.Count == 0)"
+                                      aria-label="Server">
                             @foreach (var guild in _guilds)
                             {
                                 <MudSelectItem Value="guild">
@@ -59,7 +61,8 @@
                     <SettingRow Title="Roll Channel">
                         <MudElement HtmlTag="div"
                                     Class="fixed-width">
-                            <ChannelSelect Channels="_channels"
+                            <ChannelSelect Label="Roll Channel"
+                                           Channels="_channels"
                                            PickedId="server.ChannelId"
                                            PickedChanged="channel => SetChannel(channel, isPrivate: false)" />
                         </MudElement>
@@ -70,7 +73,8 @@
                         <SettingRow Title="Private Channel">
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
-                                <ChannelSelect Channels="_channels"
+                                <ChannelSelect Label="Private Channel"
+                                               Channels="_channels"
                                                PickedId="server.PrivateChannelId"
                                                PickedChanged="channel => SetChannel(channel, isPrivate: true)" />
                             </MudElement>
@@ -93,16 +97,18 @@
                                           Disabled="_signingIn"
                                           Variant="Variant.Outlined"
                                           Margin="Margin.Dense"
+                                          aria-label="Discord Account"
                                           Class="my-0" />
                         </MudElement>
                     }
                     else
                     {
                         <MudText Typo="Typo.body2"
+                                 Truncate
                                  Class="mud-text-secondary">
                             @(Agent.Status.UserName ?? "Token Saved")
                         </MudText>
-                        <MudButton Variant="Variant.Text"
+                        <MudButton Variant="Variant.Filled"
                                    Color="Color.Info"
                                    OnClick="@(() => PastesToken = true)">
                             Change
@@ -118,9 +124,10 @@
                 }
                 <MudDivider />
                 <SettingRow Title="Email Each Claim"
+                            Description="@(Agent.Notify is null ? "Needs the email settings of the host" : null)"
                             Switch="Agent.Settings.EmailClaims"
                             SwitchChanged="@(on => Agent.Apply(Agent.Settings with { EmailClaims = on }))"
-                            SwitchDisabled="@(Agent.Notify is null && !Agent.Settings.EmailClaims)" />
+                            SwitchDisabled="EmailDisabled" />
             </Panel>
         </MudStack>
     </MudItem>
@@ -135,7 +142,8 @@
                                       MultiSelection="@true"
                                       SelectedValues="@PickedRolls"
                                       SelectedValuesChanged="@RollsChanged"
-                                      MultiSelectionTextFunc="@s_pickedText">
+                                      MultiSelectionTextFunc="@s_pickedText"
+                                      aria-label="Roll Commands">
                             @foreach (var command in UserSettings.RollChoices)
                             {
                                 <MudSelectItem Value="command">
@@ -149,6 +157,7 @@
                 <MudDivider />
                 <SettingRow Title="Roll Time">
                     <SegmentedButtonGroup TValue="RollMode"
+                                          Label="Roll Time"
                                           Options="s_rollModes"
                                           Value="Agent.Settings.RollMode"
                                           ValueChanged="@(mode => Agent.Apply(Agent.Settings with { RollMode = mode }))" />
@@ -207,6 +216,7 @@
                                                  AdornmentText="ka"
                                                  Variant="Variant.Outlined"
                                                  Margin="Margin.Dense"
+                                                 aria-label="Only Above"
                                                  Class="my-0" />
                             </MudElement>
                         </SettingRow>
@@ -221,7 +231,8 @@
                                               MultiSelectionTextFunc="@s_pickedText"
                                               ToStringFunc="NameOf"
                                               Placeholder="Everyone"
-                                              Disabled="@(_players.Count == 0)">
+                                              Disabled="@(_players.Count == 0)"
+                                              aria-label="From">
                                     @foreach (var player in _players)
                                     {
                                         <MudSelectItem Value="player">
@@ -233,7 +244,8 @@
                             </MudElement>
                         </SettingRow>
                         <MudDivider />
-                        <SettingRow Title="Reply When Tagged">
+                        <SettingRow Title="Reply When Tagged"
+                                    Description="Commas part several replies, one is picked">
                             <MudElement HtmlTag="div"
                                         Class="fixed-width">
                                 <MudTextField T="string"
@@ -243,6 +255,7 @@
                                               Placeholder="Nothing"
                                               Variant="Variant.Outlined"
                                               Margin="Margin.Dense"
+                                              aria-label="Reply When Tagged"
                                               Class="my-0" />
                             </MudElement>
                         </SettingRow>

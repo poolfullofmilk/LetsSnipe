@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class DiscordAvatar
+public sealed partial class DiscordAvatar
 {
     [Parameter]
     public required string Name { get; set; }

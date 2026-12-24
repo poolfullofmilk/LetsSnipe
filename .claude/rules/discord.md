@@ -19,5 +19,5 @@ paths:
 - A route out of requests waits for its refill, a wait over 10 s fails without asking, three tries at most. The method and first two path parts stand in for Discord's bucket.
 - Commands keep 1.5 to 2.6 s apart, Mudae drops close ones.
 - On App Service a new container waits a minute, because the old one still runs.
-- Member lists need moderator rights, without them only players seen rolling show. One page of 1,000.
+- Member lists need moderator rights, without them only players seen rolling show. One page of 1,000. A refused list counts for the hour like a read one.
 - `/Dev/Command` alone also catches DMs, where `$help` answers.

@@ -2,11 +2,13 @@ using LetsSnipe.Web.Components.Shared.Common;
 
 namespace LetsSnipe.Web.Components.Shared.Status;
 
-public partial class RunButton : LiveComponent
+public sealed partial class RunButton : LiveComponent
 {
     protected override TimeSpan? TickEvery => TimeSpan.FromSeconds(5);
 
     private bool Checking => Agent.Status.Channel?.IsChecking == true;
+
+    private bool CheckDisabled => !Checking && !Agent.CanCheck;
 
     private void Start()
     {

@@ -3,7 +3,7 @@ using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Pages;
 
-public partial class Login
+public sealed partial class Login
 {
     [Inject]
     public required PinGate Gate { get; set; }
@@ -31,17 +31,20 @@ public partial class Login
     private async Task PinChangedAsync(string? pin)
     {
         _pin = pin;
-        if (pin?.Trim().Length == 6)
-        {
-            await SignInAsync();
-        }
+        await SignInAsync();
     }
 
     private async Task SignInAsync()
     {
+        if (_pin?.Count(char.IsDigit) is not 6)
+        {
+            return;
+        }
+
         var (ticket, problem) = Gate.TryPin(_pin, _remember);
         if (ticket is null)
         {
+            _pin = null;
             if (_field is not null)
             {
                 await _field.ClearAsync();

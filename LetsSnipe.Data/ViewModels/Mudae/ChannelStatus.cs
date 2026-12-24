@@ -25,7 +25,7 @@ public sealed record ChannelStatus
     private const double EarliestSoloWaking = 30.5;
     private const double SoloSleepDrift = 1;
 
-    public const int MaxPower = 100;
+    private const int MaxPower = 100;
 
     static ChannelStatus()
     {
@@ -43,6 +43,8 @@ public sealed record ChannelStatus
     public bool IsRolling { get; init; }
 
     public bool IsChecking { get; init; }
+
+    public bool IsDivorcing { get; init; }
 
     public int RollSeed { get; init; }
 
@@ -153,7 +155,7 @@ public sealed record ChannelStatus
         return at + (every * (Math.Floor((now - at) / every) + 1));
     }
 
-    public static long HourOf(DateTimeOffset at)
+    private static long HourOf(DateTimeOffset at)
     {
         return (long)Math.Round((at - DateTimeOffset.UnixEpoch) / RollsEvery);
     }

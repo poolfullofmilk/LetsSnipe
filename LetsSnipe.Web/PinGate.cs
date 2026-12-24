@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using LetsSnipe.Data.Helpers;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace LetsSnipe.Web;
@@ -54,10 +55,7 @@ public sealed partial class PinGate
             var now = DateTimeOffset.UtcNow;
             if (now < _lockedUntil)
             {
-                return (
-                    null,
-                    $"Too Many Tries, Wait {Math.Ceiling((_lockedUntil - now).TotalMinutes)} Min"
-                );
+                return (null, LockedText(_lockedUntil - now));
             }
 
             var digits = string.Concat(
@@ -68,12 +66,13 @@ public sealed partial class PinGate
                 _wrongTries++;
                 if (_wrongTries < TriesBeforeLock)
                 {
-                    return (null, $"Wrong PIN, {TriesBeforeLock - _wrongTries} Tries Left");
+                    var left = TriesBeforeLock - _wrongTries;
+                    return (null, $"Wrong PIN, {left} {(left == 1 ? "Try" : "Tries")} Left");
                 }
 
                 _wrongTries = 0;
                 _lockedUntil = now + s_lockTime;
-                return (null, $"Too Many Tries, Wait {s_lockTime.TotalMinutes} Min");
+                return (null, LockedText(s_lockTime));
             }
 
             _wrongTries = 0;
@@ -89,6 +88,11 @@ public sealed partial class PinGate
             _tickets[ticket] = (remember, now);
             return (ticket, null);
         }
+    }
+
+    private static string LockedText(TimeSpan left)
+    {
+        return $"Too Many Tries, Wait {Formatter.FormatDuration(left, seconds: false)}";
     }
 
     public bool TryFinish(string? ticket, out bool remember)

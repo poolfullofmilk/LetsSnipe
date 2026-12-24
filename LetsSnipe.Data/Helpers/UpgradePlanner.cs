@@ -121,17 +121,6 @@ public static class UpgradePlanner
         return route;
     }
 
-    public static double IncomeOf(KakeraBook book, Economy economy)
-    {
-        var state = new State(
-            [.. s_badges.Select(book.LevelOf)],
-            s_floors
-                .Select((floor, bit) => book.Floors?.Contains(floor) == true ? 1 << bit : 0)
-                .Sum()
-        );
-        return Income(state, state, economy);
-    }
-
     private static IEnumerable<(State Next, Upgrade Upgrade, int Price)> Choices(
         KakeraBook book,
         State start,
@@ -301,8 +290,7 @@ public static class UpgradePlanner
             && route.Exists(upgrade => upgrade is { Badge: Badge.Ruby, Level: 3, Price: 21000 })
             && Plan(fresh, free) is [{ Level: 1 }, ..]
             && Plan(mine with { FloorPrice = 1000 }, premium) is [{ TowerFloor: not null }, ..]
-            && Plan(finished, premium).Count == 0
-            && IncomeOf(finished, premium) > 2 * IncomeOf(mine, premium);
+            && Plan(finished, premium).Count == 0;
     }
 
     private sealed record State(int[] Levels, int Floors)

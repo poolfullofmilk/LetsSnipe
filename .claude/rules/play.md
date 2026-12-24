@@ -28,7 +28,7 @@ Mudae's side of every rule is in `mudae.md`.
 
 - A wanted card is reserved on the receive thread the moment it lands, before anything else can spend the claim.
 - A card with no known roller is never claimed, not even an own wish.
-- A claim is settled by the card's footer, because players change the claim line. One unsettled after 30 s gets a `$tu`.
+- A claim is settled by the card's footer, because players change the claim line. One unsettled after 30 s gets a `$tu`, which also drops it, or a later marriage of that name reads as lost.
 - `ClaimBest` takes the best open card once it is worth more than waiting (`Odds.BestOf` over the rolls still to come). In Solo it is decided only 10 s before the window closes.
 - Solo claims on own rolls only. Lay Low with Claim From Others also takes a picked player's wish or a card over Only Above on others' rolls (everyone's while nobody is picked), two a day.
 - Picking another server turns Claim From Others off and forgets the picked players.
@@ -39,7 +39,7 @@ Mudae's side of every rule is in `mudae.md`.
 - Free buttons (purple, green background) go first, then what pays most.
 - Below green a click needs half cost, power that would pass 100% within the hour, or for teal a waiting `$dk`.
 - A green or better short of power waits while the card is open, else spends the `$dk` mid batch on an own roll.
-- Power is tracked to the second because Mudae shows it rounded down. A click takes its cost when chosen and gets it back on a `(Free)` payout.
+- Power is tracked to the second because Mudae shows it rounded down. A click takes its cost when chosen and gets it back on a `(Free)` payout or when Discord refuses it, never after a timeout, where it may have arrived.
 - A `$dk` refills power only with Gold IV, and is taken for a refill while the badges are still unknown (`RefillsPower`).
 - A hand click that paid costs the full rate, a known limit.
 
@@ -50,7 +50,7 @@ Mudae's side of every rule is in `mudae.md`.
 - One purchase a session and never twice a day, only with the whole price in hand. A question over the planned price gets no `y`. `$k` and `$kt` then tell whether it worked.
 - Divorce Low Cards takes every own card under the set value, 20 a command. A card with a key or a `$note` stays, wishes are invisible in the harem, so a wished low card needs a `$note` or it goes. A name holding `$` is skipped.
 - `y` goes only to a question naming exactly those cards, anything else gets `n`.
-- Turning it on divorces nothing: the first automatic run comes 20 to 28 hours later, Divorce Now runs at once.
+- Turning it on divorces nothing: the first automatic run comes 20 to 28 hours later. Divorce Now asks, then runs at once.
 
 ## Asking Little
 

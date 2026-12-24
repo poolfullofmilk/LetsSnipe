@@ -10,7 +10,7 @@ public static class StatusTheme
         return kind switch
         {
             ActivityKind.Claim or ActivityKind.Upgrade => Color.Success,
-            ActivityKind.Kakera or ActivityKind.Daily => Color.Info,
+            ActivityKind.Kakera or ActivityKind.Daily or ActivityKind.Divorce => Color.Info,
             ActivityKind.Problem => Color.Error,
             _ => Color.Default,
         };
@@ -47,7 +47,7 @@ public static class StatusTheme
         return state switch
         {
             AgentState.Connected => Icons.Material.Rounded.CheckCircle,
-            AgentState.Paused => Icons.Material.Rounded.PauseCircle,
+            AgentState.Paused => Icons.Material.Rounded.StopCircle,
             AgentState.Connecting => Icons.Material.Rounded.Sync,
             AgentState.TokenRejected => Icons.Material.Rounded.Error,
             _ => Icons.Material.Rounded.Warning,
@@ -59,7 +59,7 @@ public static class StatusTheme
         return state switch
         {
             AgentState.Connected => "Connected",
-            AgentState.Paused => "Paused",
+            AgentState.Paused => "Stopped",
             AgentState.MissingToken => "No Discord Token",
             AgentState.MissingChannel => "No Channel Picked",
             AgentState.TokenRejected => "Token Refused",

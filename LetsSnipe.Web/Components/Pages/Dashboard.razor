@@ -21,7 +21,8 @@
             </MudItem>
             <MudItem xs="12"
                      md="6">
-                <AccountCard Claims="Claims" />
+                <AccountCard Claims="Claims"
+                             Failed="_failed" />
             </MudItem>
 
         </MudGrid>
@@ -36,6 +37,7 @@
             <HistoryTable T="Claim"
                           Title="Recent Claims"
                           Items="Claims"
+                          Failed="_failed"
                           EmptyIcon="@Icons.Material.Rounded.FavoriteBorder"
                           EmptyText="No Claims Yet">
                 <HeaderContent>
@@ -62,6 +64,7 @@
             <HistoryTable T="Activity"
                           Title="Activity"
                           Items="Activity"
+                          Failed="_failed"
                           EmptyIcon="@Icons.Material.Rounded.History"
                           EmptyText="Nothing Happened Yet">
                 <HeaderContent>

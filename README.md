@@ -7,7 +7,7 @@
 ## Features
 - Plays Mudae for you in one server: rolls, claims, kakera and the dailies
 - Picks the best card of every claim, weighing what is open now against the rolls still to come
-- Solo plays every waking hour in a server of your own, Lay Low rests more and takes little where others play too
+- Rolls every waking hour in a server of your own (Solo), or rests more and takes little where others play too (Lay Low)
 - Claims your wishes and, only if you let it, what others roll over the value you set
 - Spends kakera power where it pays most, clicks every free button and keeps `$dk` for the rare ones
 - Shows what your kakera earns and saves for, and buys upgrades in the best order for your server if you let it
@@ -43,6 +43,8 @@ You need Windows with the [.NET 11 SDK](https://dotnet.microsoft.com/download/do
 | Buy Upgrades | Spends your kakera on badges and tower floors |
 | Divorce Low Cards | Divorces every card under the value you set, for good |
 | Claim From Others | Lay Low only, takes at most two cards a day from the players you pick, or from everyone if you pick nobody |
+| Only Above | Lay Low only, from which value it takes what others roll, wishes at any value |
+| Reply When Tagged | Lay Low only, what it answers when you are tagged after such a claim, commas part several replies |
 | Email Each Claim | Needs the email settings below |
 
 ## Run it online

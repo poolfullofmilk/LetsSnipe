@@ -106,10 +106,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
 
                 if (closeCode is not null)
                 {
-                    logger.LogInformation(
-                        "Lost Discord Connection With Code {Code}, Reconnecting",
-                        closeCode
-                    );
+                    logger.LogInformation("Lost The Discord Connection: Code={Code}", closeCode);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -122,7 +119,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 if (failures == 0 || ready)
                 {
                     logger.LogWarning(
-                        "Failed To Reach Discord With {Type}",
+                        "Failed To Reach Discord: Error={Type}",
                         exception.GetType().Name
                     );
                 }
@@ -237,7 +234,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 return true;
             case 7:
                 _asked = true;
-                logger.LogInformation("Discord Asked To Reconnect, Resuming");
+                logger.LogInformation("Got Asked To Reconnect");
                 return false;
             case 9:
                 var resumable = payload.GetProperty("d").ValueKind == JsonValueKind.True;
@@ -248,7 +245,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 }
 
                 logger.LogInformation(
-                    "Discord Ended The Session, {Next}",
+                    "Lost The Session: Next={Next}",
                     resumable ? "Resuming" : "Signing In Again"
                 );
                 await Task.Delay(
@@ -276,7 +273,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 UserId = Account.Id;
                 UserName = TextOf(user, "username");
                 GlobalName = TextOf(user, "global_name");
-                logger.LogInformation("Connected To Discord As {User}", UserName);
+                logger.LogInformation("Connected To Discord: User={User}", UserName);
                 Resumed = false;
                 SetConnected(true);
                 break;
@@ -295,7 +292,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     logger.LogWarning(
-                        "Failed To Read A Message With {Type}",
+                        "Failed To Read A Message: Error={Type}",
                         exception.GetType().Name
                     );
                 }
@@ -490,20 +487,15 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 $"channels/{channelId}/messages",
                 body,
                 _token,
-                cancellationToken,
-                read: false
+                read: false,
+                cancellationToken
             )
         )?.Dispose();
     }
 
-    public async Task ReactAsync(
-        DiscordMessage message,
-        string emoji,
-        TimeSpan afterCard,
-        CancellationToken cancellationToken
-    )
+    public async Task ReactAsync(DiscordMessage message, string emoji, TimeSpan afterCard)
     {
-        await PauseAsync(message.SentAt, afterCard, cancellationToken);
+        await PauseAsync(message.SentAt, afterCard);
         var sentAt = Stopwatch.GetTimestamp();
         (
             await RequestAsync(
@@ -511,7 +503,6 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                 $"channels/{message.ChannelId}/messages/{message.Id}/reactions/{Uri.EscapeDataString(emoji)}/@me",
                 null,
                 _token,
-                cancellationToken,
                 read: false
             )
         )?.Dispose();
@@ -521,7 +512,7 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
     private async Task PauseAsync(
         DateTimeOffset? landedAt,
         TimeSpan pause,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         var wait = landedAt is { } at
@@ -578,24 +569,18 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
                     data = new { component_type = 2, custom_id = button.CustomId },
                 },
                 _token,
-                cancellationToken,
-                read: false
+                read: false,
+                cancellationToken
             )
         )?.Dispose();
         NoteTrip(Stopwatch.GetElapsedTime(sentAt));
     }
 
-    public async Task<NamedItem?> UserAsync(string token, CancellationToken cancellationToken)
+    public async Task<NamedItem?> UserAsync(string token)
     {
         try
         {
-            using var reply = await RequestAsync(
-                HttpMethod.Get,
-                "users/@me",
-                null,
-                token,
-                cancellationToken
-            );
+            using var reply = await RequestAsync(HttpMethod.Get, "users/@me", null, token);
             return PlayerOf(reply!.RootElement);
         }
         catch (UnauthorizedAccessException)
@@ -604,18 +589,9 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         }
     }
 
-    public async Task<List<NamedItem>> GuildsAsync(
-        string token,
-        CancellationToken cancellationToken
-    )
+    public async Task<List<NamedItem>> GuildsAsync(string token)
     {
-        using var reply = await RequestAsync(
-            HttpMethod.Get,
-            "users/@me/guilds",
-            null,
-            token,
-            cancellationToken
-        );
+        using var reply = await RequestAsync(HttpMethod.Get, "users/@me/guilds", null, token);
         return
         [
             .. reply!
@@ -633,23 +609,22 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         ];
     }
 
-    public async Task<List<NamedItem>> MembersAsync(
-        string token,
-        ulong guildId,
-        CancellationToken cancellationToken
-    )
+    public async Task<List<NamedItem>> MembersAsync(string token, ulong guildId)
     {
         using var reply = await RequestAsync(
             HttpMethod.Post,
             $"guilds/{guildId}/members-search",
             new { limit = 1000 },
-            token,
-            cancellationToken
+            token
         );
+        if (!reply!.RootElement.TryGetProperty("members", out var members))
+        {
+            throw new HttpRequestException("Discord Is Still Indexing the Server");
+        }
+
         return
         [
-            .. reply!
-                .RootElement.GetProperty("members")
+            .. members
                 .EnumerateArray()
                 .Select(member => member.GetProperty("member").GetProperty("user"))
                 .Where(user => !(user.TryGetProperty("bot", out var bot) && bot.GetBoolean()))
@@ -657,18 +632,13 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         ];
     }
 
-    public async Task<List<NamedItem>> TextChannelsAsync(
-        string token,
-        ulong guildId,
-        CancellationToken cancellationToken
-    )
+    public async Task<List<NamedItem>> TextChannelsAsync(string token, ulong guildId)
     {
         using var reply = await RequestAsync(
             HttpMethod.Get,
             $"guilds/{guildId}/channels",
             null,
-            token,
-            cancellationToken
+            token
         );
         var all = reply!.RootElement.EnumerateArray().ToList();
         int PositionOf(JsonElement channel) =>
@@ -714,8 +684,8 @@ public sealed class DiscordGateway(ILogger<DiscordGateway> logger) : IDisposable
         string path,
         object? body,
         string token,
-        CancellationToken cancellationToken,
-        bool read = true
+        bool read = true,
+        CancellationToken cancellationToken = default
     )
     {
         var route = $"{method} {string.Join('/', path.Split('/').Take(2))}";

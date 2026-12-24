@@ -78,7 +78,10 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         && !(DateTimeOffset.UtcNow - channel.CheckedAt < s_checkGap);
 
     public bool AwaitsFirstCheck =>
-        Settings.Enabled && !SendsNothing && Status.Channel?.CheckedAt is null;
+        Settings.Enabled
+        && !SendsNothing
+        && Status.State is AgentState.Connecting or AgentState.Connected
+        && Status.Channel?.CheckedAt is null;
 
     public bool CanRollNow =>
         !SendsNothing
@@ -87,7 +90,12 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             is { CanClaim: true, IsRolling: false, HasRolls: true };
 
     public bool CanDivorceNow =>
-        !SendsNothing && Status.State == AgentState.Connected && Settings.DivorceCards;
+        !SendsNothing
+        && Status is { State: AgentState.Connected, Channel.IsDivorcing: false }
+        && Settings.DivorceCards;
+
+    public KakeraBook Kakera =>
+        Memory.Kakera?.GetValueOrDefault(Settings.Server?.ChannelId ?? 0) ?? new KakeraBook();
 
     public IReadOnlyList<NamedItem> KnownGuilds => Memory.Guilds ?? [];
 
@@ -122,23 +130,29 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         }
     }
 
-    public async Task<List<NamedItem>> PlayersAsync(CancellationToken cancellationToken)
+    public async Task<List<NamedItem>> PlayersAsync()
     {
         if (Settings is { Server: { } server, Snipes: true })
         {
+            var guildId = server.GuildId;
+            var key = $"Members {guildId}";
             try
             {
-                var guildId = server.GuildId;
                 await ReadListAsync(
-                    $"Members {guildId}",
+                    key,
                     Memory.Members?.GetValueOrDefault(guildId),
-                    token => gateway.MembersAsync(token, guildId, cancellationToken),
+                    token => gateway.MembersAsync(token, guildId),
                     (memory, members) =>
                         memory with
                         {
                             Members = new(memory.Members ?? []) { [guildId] = members },
                         }
                 );
+            }
+            catch (HttpRequestException exception)
+                when (exception.StatusCode == HttpStatusCode.Forbidden)
+            {
+                _listsReadAt[key] = DateTimeOffset.UtcNow;
             }
             catch (Exception exception)
                 when (exception
@@ -156,6 +170,9 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
     internal ILogger Logger => logger;
 
     internal MudaeMemory Memory { get; private set; } = MudaeMemory.Load();
+
+    internal bool PremiumStale =>
+        Memory.PremiumReadAt is not { } readAt || MudaeMemory.IsStale(readAt);
 
     public void Apply(UserSettings settings)
     {
@@ -210,13 +227,10 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         }
     }
 
-    public async Task<(NamedItem? Account, bool Kept)> SignInAsync(
-        string token,
-        CancellationToken cancellationToken
-    )
+    public async Task<(NamedItem? Account, bool Kept)> SignInAsync(string token)
     {
         var trimmed = token.Trim().Trim('"');
-        if (await gateway.UserAsync(trimmed, cancellationToken) is not { } account)
+        if (await gateway.UserAsync(trimmed) is not { } account)
         {
             return (null, false);
         }
@@ -232,25 +246,22 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         return (account, true);
     }
 
-    public Task<List<NamedItem>> GuildsAsync(CancellationToken cancellationToken)
+    public Task<List<NamedItem>> GuildsAsync()
     {
-        return ReadListAsync(
-            "Guilds",
-            Memory.Guilds,
-            token => gateway.GuildsAsync(token, cancellationToken),
-            (memory, guilds) => memory with { Guilds = guilds }
+        return ReadListAsync("Guilds", Memory.Guilds, gateway.GuildsAsync, (memory, guilds) =>
+            memory with
+            {
+                Guilds = guilds,
+            }
         );
     }
 
-    public Task<List<NamedItem>> TextChannelsAsync(
-        ulong guildId,
-        CancellationToken cancellationToken
-    )
+    public Task<List<NamedItem>> TextChannelsAsync(ulong guildId)
     {
         return ReadListAsync(
             $"Channels {guildId}",
             Memory.Channels?.GetValueOrDefault(guildId),
-            token => gateway.TextChannelsAsync(token, guildId, cancellationToken),
+            token => gateway.TextChannelsAsync(token, guildId),
             (memory, channels) =>
                 memory with
                 {
@@ -267,12 +278,11 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
     )
     {
         if (
-            known is not null
-            && _listsReadAt.TryGetValue(key, out var readAt)
+            _listsReadAt.TryGetValue(key, out var readAt)
             && DateTimeOffset.UtcNow - readAt < s_listLifetime
         )
         {
-            return known;
+            return known ?? [];
         }
 
         if (Settings.DiscordToken is not { } token)
@@ -396,7 +406,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             if (blocked is { } state)
             {
                 UpdateAccount(status => status with { State = state });
-                await SleepAsync(stoppingToken);
+                await _wake.WaitAsync(stoppingToken);
                 continue;
             }
 
@@ -457,11 +467,11 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         if (refused is not null)
         {
             _refusedToken = token;
-            await RecordAsync(ActivityKind.Problem, $"Stopped, {refused}");
+            Record(ActivityKind.Problem, $"Stopped, {refused}");
         }
         else if (!Settings.Enabled && _startedAt is { } startedAt)
         {
-            await RecordAsync(
+            Record(
                 ActivityKind.Connection,
                 $"Stopped After {Formatter.FormatDuration(DateTimeOffset.UtcNow - startedAt)}"
             );
@@ -520,11 +530,6 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         ChannelChanged();
     }
 
-    private Task SleepAsync(CancellationToken cancellationToken)
-    {
-        return _wake.WaitAsync(cancellationToken);
-    }
-
     private void Wake()
     {
         if (_wake.CurrentCount == 0)
@@ -553,7 +558,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             return;
         }
 
-        var account = gateway.Account ?? new NamedItem(gateway.UserId, "Unknown");
+        var account = gateway.Account!;
         var offlineSince = _offlineSince;
         _offlineSince = null;
         UpdateAccount(status => status with { State = AgentState.Connected });
@@ -564,7 +569,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             _startedAt = now;
             var why = _restarted ? " After a Restart" : "";
             _restarted = false;
-            _ = RecordAsync(ActivityKind.Connection, $"Started{why}, Signed in as {account.Name}");
+            Record(ActivityKind.Connection, $"Started{why}, Signed in as {account.Name}");
         }
         else if (offlineSince is { } since && now - since > TimeSpan.FromMinutes(1))
         {
@@ -573,7 +578,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
                 _channel?.RequestCheck(now);
             }
 
-            _ = RecordAsync(
+            Record(
                 ActivityKind.Connection,
                 $"Reconnected After {Formatter.FormatDuration(now - since)} Offline"
             );
@@ -617,7 +622,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             if (!Settings.Restricted)
             {
                 Apply(Settings with { Restricted = true });
-                _ = RecordAsync(
+                Record(
                     ActivityKind.Problem,
                     "Discord Refused a Message, Only Claiming Until Resumed"
                 );
@@ -630,9 +635,6 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             _commandLock.Release();
         }
     }
-
-    public KakeraBook Kakera =>
-        Memory.Kakera?.GetValueOrDefault(Settings.Server?.ChannelId ?? 0) ?? new KakeraBook();
 
     internal void UpdateKakera(ulong channelId, Func<KakeraBook, KakeraBook> change)
     {
@@ -776,9 +778,6 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         );
     }
 
-    internal bool PremiumStale =>
-        Memory.PremiumReadAt is not { } readAt || MudaeMemory.IsStale(readAt);
-
     internal void ChannelChanged()
     {
         var server = Settings.Server;
@@ -812,7 +811,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
             || name.Contains($"<@{gateway.UserId}>", StringComparison.Ordinal);
     }
 
-    internal async Task RecordAsync(
+    internal void Record(
         ActivityKind kind,
         string text,
         string? link = null,
@@ -821,23 +820,8 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
     )
     {
         logger.LogInformation("{Text}", text);
-        try
-        {
-            await history.AddActivityAsync(
-                guildId ?? Settings.Server?.GuildId ?? 0,
-                kind,
-                text,
-                link,
-                claim,
-                CancellationToken.None
-            );
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            logger.LogError("Failed To Save Activity With {Type}", exception.GetType().Name);
-        }
+        history.Add(guildId ?? Settings.Server?.GuildId ?? 0, kind, text, link, claim);
     }
-
     #endregion
 
     internal async Task NotifyAsync(string subject, string html)
@@ -849,9 +833,9 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
                 await notify(subject, html);
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
-            logger.LogWarning("Failed To Mail A Claim With {Type}", exception.GetType().Name);
+            logger.LogWarning("Failed To Mail A Claim: Error={Type}", exception.GetType().Name);
         }
     }
 

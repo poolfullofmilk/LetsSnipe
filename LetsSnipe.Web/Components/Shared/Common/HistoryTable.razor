@@ -4,7 +4,13 @@
 {
     <Loading />
 }
-else if (Items is not { Count: > 0 })
+else if (Items is null)
+{
+    <EmptyState Icon="@Icons.Material.Rounded.CloudOff"
+                Color="Color.Warning"
+                Text="Unable to Read the History, Trying Again" />
+}
+else if (Items.Count == 0)
 {
     <EmptyState Icon="@EmptyIcon"
                 Text="@EmptyText" />
@@ -26,7 +32,7 @@ else
 
         <ToolBarContent>
             <MudText Typo="Typo.h6"
-                     Class="mud-typography-nowrap">
+                     Truncate>
                 @Title
             </MudText>
         </ToolBarContent>

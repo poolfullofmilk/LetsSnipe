@@ -5,9 +5,9 @@ public static class AppInfo
     public const string DisplayName = "LetsSnipe";
 
 #if DEBUG
-    public const string FolderName = "LetsSnipe Debug";
+    private const string FolderName = "LetsSnipe Debug";
 #else
-    public const string FolderName = "LetsSnipe";
+    private const string FolderName = "LetsSnipe";
 #endif
 
     public static readonly string DataDirectory = Path.Combine(

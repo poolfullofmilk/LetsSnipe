@@ -7,7 +7,7 @@ using MudBlazor;
 
 namespace LetsSnipe.Web.Components.Pages;
 
-public partial class Dashboard : LiveComponent
+public sealed partial class Dashboard : LiveComponent
 {
     [Inject]
     public required History History { get; set; }
@@ -16,10 +16,13 @@ public partial class Dashboard : LiveComponent
 
     private static readonly TimeSpan s_retryDelay = TimeSpan.FromSeconds(15);
 
+    private readonly CancellationTokenSource _closing = new();
+
     private List<Claim>? Claims { get; set; }
     private List<Activity>? Activity { get; set; }
     private bool _loading;
     private bool _loadAgain;
+    private bool _failed;
     private int _rowsVersion;
     private string? _shownKey;
 
@@ -44,15 +47,15 @@ public partial class Dashboard : LiveComponent
                     ? ("Paste your Discord token in Settings to start", Severity.Warning)
                 : server is null
                     ? ("Pick your server and Mudae's channel in Settings", Severity.Warning)
+                : settings is { Enabled: true, Restricted: true }
+                    ? (
+                        "Discord refused a message, so only claims go on until you press Resume in the top right",
+                        Severity.Warning
+                    )
                 : server.PrivateChannelId is null
                 && settings is { Snipes: true, Players.Length: > 0 }
                     ? (
                         "Pick a private channel in Settings, the picked players' wishlists are read there",
-                        Severity.Warning
-                    )
-                : settings.Restricted
-                    ? (
-                        "Discord refused a message, so only claims go on until you press Resume in the top right",
                         Severity.Warning
                     )
                 : !settings.Enabled
@@ -75,7 +78,8 @@ public partial class Dashboard : LiveComponent
 
     protected override bool ShouldRender()
     {
-        var key = $"{StateNotice?.Text}|{Agent.Settings.Server?.ChannelId}|{_rowsVersion}";
+        var key =
+            $"{StateNotice?.Text}|{Agent.Settings.Server?.ChannelId}|{_rowsVersion}|{_failed}";
         if (key == _shownKey)
         {
             return false;
@@ -116,15 +120,16 @@ public partial class Dashboard : LiveComponent
                         guildId ?? 0,
                         ShownRows,
                         Claims?.FirstOrDefault()?.ClaimedAt,
-                        CancellationToken.None
+                        _closing.Token
                     )
                     : [];
                 var activity = await History.RecentActivityAsync(
                     guildId ?? 0,
                     ShownRows,
                     Activity?.FirstOrDefault()?.OccurredAt,
-                    CancellationToken.None
+                    _closing.Token
                 );
+                _failed = false;
 
                 if (guildId != Agent.Settings.Server?.GuildId)
                 {
@@ -143,6 +148,7 @@ public partial class Dashboard : LiveComponent
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _claimsDue = true;
+            _failed = true;
             _ = RetryLaterAsync();
         }
         finally
@@ -153,7 +159,7 @@ public partial class Dashboard : LiveComponent
 
     private async Task RetryLaterAsync()
     {
-        await Task.Delay(s_retryDelay);
+        await Task.Delay(s_retryDelay, _closing.Token);
         OnHistoryChanged(true);
     }
 
@@ -179,6 +185,7 @@ public partial class Dashboard : LiveComponent
     {
         if (disposing)
         {
+            _closing.Cancel();
             History.Changed -= OnHistoryChanged;
             Agent.Changed -= OnServerChanged;
         }

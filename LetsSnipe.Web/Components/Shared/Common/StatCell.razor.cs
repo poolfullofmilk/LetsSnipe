@@ -5,7 +5,7 @@ using static LetsSnipe.Web.Components.Shared.Common.StatCard;
 
 namespace LetsSnipe.Web.Components.Shared.Common;
 
-public partial class StatCell
+public sealed partial class StatCell
 {
     [Parameter]
     public required Stat Stat { get; set; }
@@ -14,6 +14,10 @@ public partial class StatCell
     public bool Busy { get; set; }
 
     private bool Spins => Busy || Stat.Loading;
+
+    private bool ShowsValue => Stat.Value is null || Stat.Meter is null or { WithValue: true };
+
+    private bool ShowsDetail => !Spins && Stat.Value is not null;
 
     private Color ValueColor => Stat.Meter is null ? Stat.Color : Color.Default;
 
