@@ -21,10 +21,6 @@ public sealed record ChannelStatus
     private const double EarliestWaking = 31;
     private const double SleepDrift = 2;
 
-    private const double EarliestSoloBedtime = 24.5;
-    private const double EarliestSoloWaking = 30.5;
-    private const double SoloSleepDrift = 1;
-
     private const int MaxPower = 100;
 
     static ChannelStatus()
@@ -37,6 +33,9 @@ public sealed record ChannelStatus
     public DateTimeOffset? CheckedAt { get; init; }
     public bool? CanClaim { get; init; }
     public DateTimeOffset? ClaimResetAt { get; init; }
+
+    public DateTimeOffset? ClaimAgainAt { get; init; }
+
     public int? RollsLeft { get; init; }
     public int MkRolls { get; init; }
     public DateTimeOffset? RollsResetAt { get; init; }
@@ -85,25 +84,21 @@ public sealed record ChannelStatus
 
     public bool SleepsAt(DateTimeOffset at, PlayMode play)
     {
-        var (bedtime, waking, drift) =
-            play == PlayMode.Solo
-                ? (EarliestSoloBedtime, EarliestSoloWaking, SoloSleepDrift)
-                : (EarliestBedtime, EarliestWaking, SleepDrift);
+        if (play == PlayMode.Solo)
+        {
+            return false;
+        }
+
         var evening = at.ToLocalTime().DateTime.AddHours(-12).Date;
         var random = Chance.Seeded(RollSeed, -evening.Ticks);
         var hours = (at.ToLocalTime().DateTime - evening).TotalHours;
-        return hours >= bedtime + (drift * random.NextDouble())
-            && hours < waking + (drift * random.NextDouble());
+        return hours >= EarliestBedtime + (SleepDrift * random.NextDouble())
+            && hours < EarliestWaking + (SleepDrift * random.NextDouble());
     }
 
     public static double HoursAwake(PlayMode play)
     {
-        return 24
-            - (
-                play == PlayMode.Solo
-                    ? EarliestSoloWaking - EarliestSoloBedtime
-                    : EarliestWaking - EarliestBedtime
-            );
+        return play == PlayMode.Solo ? 24 : 24 - (EarliestWaking - EarliestBedtime);
     }
 
     public static double SessionsPerDay(PlayMode play)
@@ -250,16 +245,10 @@ public sealed record ChannelStatus
 
         var evening = new DateTimeOffset(new DateTime(2026, 12, 13, 0, 35, 0, DateTimeKind.Local));
         var night = status with { RollsResetAt = evening, ClaimResetAt = evening.AddHours(5) };
-        return night.HoursToCome(RollMode.Last, PlayMode.Solo) <= 1
-            && (
-                night with
-                {
-                    RollsResetAt = evening.AddHours(12),
-                    ClaimResetAt = evening.AddHours(14),
-                }
-            ).HoursToCome(RollMode.Last, PlayMode.Solo) == 2
-            && night.SleepsAt(evening.AddHours(3), PlayMode.Solo)
-            && !night.SleepsAt(evening.AddHours(8), PlayMode.Solo)
+        return night.HoursToCome(RollMode.Last, PlayMode.Solo) == 5
+            && night.HoursToCome(RollMode.Last, PlayMode.LayLow) == 0
+            && night.SleepsAt(evening.AddHours(3), PlayMode.LayLow)
+            && !night.SleepsAt(evening.AddHours(9), PlayMode.LayLow)
             && read.KakeraBackAt == full.AddHours(1)
             && read.ReadPower(50, full.AddMinutes(25.6)).Power == 50
             && spent.PowerNow(full.AddMinutes(63)) == 1

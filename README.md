@@ -7,7 +7,7 @@
 ## Features
 - Plays Mudae for you in one server: rolls, claims, kakera and the dailies
 - Picks the best card of every claim, weighing what is open now against the rolls still to come
-- Rolls every waking hour in a server of your own (Solo), or rests more and takes little where others play too (Lay Low)
+- Rolls every hour, day and night, in a server of your own (Solo), or rests, sleeps and takes little where others play too (Lay Low)
 - Claims your wishes and, only if you let it, what others roll over the value you set
 - Spends kakera power where it pays most, clicks every free button and keeps `$dk` for the rare ones
 - Shows what your kakera earns and saves for, and buys upgrades in the best order for your server if you let it
@@ -39,7 +39,7 @@ You need Windows with the [.NET 11 SDK](https://dotnet.microsoft.com/download/do
 | Private Channel | Lay Low only, where it asks Mudae for settings and wishlists |
 | Roll Commands | What it rolls, `$wa` unless you pick others |
 | Roll Time | Early, late or any time in the hour |
-| Kakera and Dailies | Clicks kakera and uses `$mk`, `$dk`, `$daily` and `$rolls` |
+| Kakera and Dailies | Clicks kakera and uses `$mk`, `$dk`, `$daily`, `$rolls` and, with an Emerald badge, `$rt` |
 | Buy Upgrades | Spends your kakera on badges and tower floors |
 | Divorce Low Cards | Divorces every card under the value you set, for good |
 | Claim From Others | Lay Low only, takes at most two cards a day from the players you pick, or from everyone if you pick nobody |
@@ -55,7 +55,7 @@ It runs on any Linux host with the ASP.NET Core 11 runtime and a SQL Server data
 | `Pin` | Six digits that guard every page, nobody can sign in without it |
 | `ConnectionStrings__DefaultConnection` | Your SQL Server database |
 | `DiscordId` | Your Discord user id, so no other account can be used |
-| `TZ` | Your time zone, like `Europe/London`, so it sleeps at night |
+| `TZ` | Your time zone, like `Europe/London`, so days and Lay Low's nights are yours |
 | `XDG_CONFIG_HOME` | A folder that survives a deploy, `/home/.config` on Azure App Service |
 | `Email__ConnectionString`, `Email__SenderEmail`, `NotifyEmail` | Optional, Azure Communication Services and the address to mail |
 

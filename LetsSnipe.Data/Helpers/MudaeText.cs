@@ -69,6 +69,9 @@ public static partial class MudaeText
                 : null,
             CanClaim = canClaim,
             ClaimResetMinutes = claimMinutes,
+            ClaimAgainMinutes = Has(text, "$rt is available")
+                ? 0
+                : MinutesAfter(text, "cooldown of $rt is not over. time left:"),
             RollsLeft = rolls.Success ? NumberOf(rolls.Groups["count"].Value) : null,
             MkRolls = mkRolls.Success ? NumberOf(mkRolls.Groups["count"].Value) : null,
             RollsResetMinutes = MinutesAfter(text, "next rolls reset in")
@@ -272,6 +275,11 @@ public static partial class MudaeText
         return message.AuthorId == MudaeId && Has(Normalize(message.Content), "are now divorced");
     }
 
+    public static int? DivorceGain(string? content)
+    {
+        return NumberAfter(Normalize(content), "(+");
+    }
+
     public static IReadOnlyList<(string Name, int Kakera)>? HaremOf(
         DiscordMessage message,
         string? owner
@@ -343,6 +351,7 @@ public static partial class MudaeText
             return null;
         }
 
+        var body = string.Join(' ', lines);
         var wished = Has(Normalize(message.Content), "wished by");
         return new RolledCard(
             name.Trim(),
@@ -361,7 +370,8 @@ public static partial class MudaeText
                         ),
                 ]
                 : [],
-            Has(string.Join('\n', lines), ":chaoskey:")
+            Has(body, ":chaoskey:"),
+            Has(body, "it's free!")
         );
     }
 
@@ -757,6 +767,23 @@ public static partial class MudaeText
                 []
             )
         );
+        var gift = ParseRoll(
+            new DiscordMessage(
+                1,
+                2,
+                3,
+                MudaeId,
+                "",
+                0,
+                footed with
+                {
+                    Description =
+                        "Christmas Art Contest 2026 - Click\non me, it’s free!\nClaims: #1,003\n**155**<:kakera:469835869059153940>",
+                },
+                [],
+                []
+            )
+        );
         var paged = ParseRoll(
             new DiscordMessage(
                 1,
@@ -851,6 +878,7 @@ public static partial class MudaeText
                     Owner: "player2",
                     CanClaim: true,
                     ClaimResetMinutes: 152,
+                    ClaimAgainMinutes: 0,
                     RollsLeft: 17,
                     RollsResetMinutes: 6,
                     DailyReady: false,
@@ -863,13 +891,14 @@ public static partial class MudaeText
                 is {
                     CanClaim: false,
                     ClaimResetMinutes: 14,
+                    ClaimAgainMinutes: 612,
                     RollsLeft: 0,
                     MkRolls: 3,
                     KakeraReactMinutes: 11,
                     DailyKakeraStock: 0,
                     DailyKakeraMinutes: 1166,
                 }
-            && limited is { RollsResetMinutes: 55, RollsPerHour: 10 }
+            && limited is { RollsResetMinutes: 55, RollsPerHour: 10, ClaimAgainMinutes: null }
             && stocked
                 is {
                     RollsLeft: 0,
@@ -944,7 +973,8 @@ public static partial class MudaeText
             && KakeraGain(
                 "<:kakeraL:1>breaks down into <:kakeraY:2> + <:kakeraB:3> => **player1 +1,628** ($k)"
             ) == ("player1", 1628, KakeraColor.Light, false)
-            && free is { Name: "Yukari Takeba", Kakera: 168, IsClaimed: false, WishedBy: [] }
+            && free is { Name: "Yukari Takeba", Kakera: 168, IsClaimable: true, WishedBy: [] }
+            && gift is { Kakera: 155, IsEvent: true, IsClaimed: false, IsClaimable: false }
             && series
                 is {
                     Kakera: 168,
@@ -967,6 +997,9 @@ public static partial class MudaeText
             && !AsksToDivorce(Said("**Rin**, this character doesn't exist! (RIN)"), ["Rin"])
             && IsDivorced(Said("💔 **Rin** and **player6** are now divorced. 💔 (+**161**)"))
             && !IsDivorced(Said(divorce))
+            && DivorceGain("💔 **Rin**, **Ram** and **player6** are now divorced. 💔 (+**1,161**)")
+                == 1161
+            && DivorceGain("💔 **Rin** and **player6** are now divorced. 💔") is null
             && HaremOf(harem, "Player1")
                 is [("Nao Tomori", 353), ("Pingu", 122), ("Senor Pink", 47), ("Jade West", 43)]
             && HaremOf(harem, "player5") is null

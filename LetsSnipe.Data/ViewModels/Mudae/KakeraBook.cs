@@ -43,6 +43,11 @@ public sealed record KakeraBook
 
     public bool RefillsPower => Badges is null || LevelOf(Badge.Gold) == s_numerals.Length - 1;
 
+    public static TimeSpan ClaimAgainEvery(int emerald)
+    {
+        return TimeSpan.FromHours(60 - (10 * emerald));
+    }
+
     public static string Numeral(int level)
     {
         return s_numerals[Math.Clamp(level, 0, s_numerals.Length - 1)];

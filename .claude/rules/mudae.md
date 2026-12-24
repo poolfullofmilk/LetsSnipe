@@ -21,6 +21,7 @@ Read from Mudae itself. Look here first, only what is missing needs Discord. Its
 | `$daily` | Stocks a rolls reset every 20 h, answers with a ✅ alone |
 | `$vote` | A rolls reset from top.gg every 12 h, by hand |
 | `$rolls` | Spends a stocked reset: rolls and `$mk` are full again. Stocked ones never expire |
+| `$rt` | (Emerald I) Opens a spent claim again, every 50 h, 10 h less per further level. Answers with a ✅ alone, or with the time left. `$tu` shows it only where `$tuarrange` lists `rt` |
 | `$dk`, `$dailykakera` | Kakera, and a power refill with Gold IV, every 10 h with Player Premium, two at most (free: 20 h) |
 | `$k`, `$kt` | Embeds: badges with next price and balance, tower level (`0` or an emoji such as `:tow1:`), price and a `☑️` per built floor. A locked badge reads `???` |
 | `$sapphire` and so on, `$build <floor>` | Buys. `$build` asks `(y/n/yes/no)` and says nothing after the `y`. Whether a badge asks was never seen |
@@ -45,7 +46,8 @@ Measured in a server without premium, as a player with Player Premium 1.
 - About 80 `$mk` buttons: 48% blue, 36% teal, 8% green, 4% yellow, 4% rarer.
 - A click costs 80% power, 40% on own cards with a chaos key (10+ keys). Purple is free, and so is any button on a green background (one in twelve, only its roller can click it).
 - Power returns 1% every 3 minutes.
-- A `$dk` pays about 150 to 220 ka.
+- A `$dk` pays 168 to 423 ka, 255 on average (18 of them).
+- Without premium, 10 rolls an hour and Divorce Low Cards on, an account earns about 950 ka a day at 18 hours: three quarters from divorces, the rest from `$dk`. Kakera buttons came on 2 of 1,400 rolls.
 - Colours rise purple, blue, teal, green, yellow, orange, red, rainbow. Dark and chaos (`kakeraD`, `kakeraC`) are read as `Light`, which ranks below orange.
 - Keys, one per roll of an own card: 2 give +10% kakera, 3 turn teal and green on it orange, 6 pay its value per roll (4,500 per 3 h), 10 halve the click's power.
 
@@ -54,6 +56,9 @@ From the Mudae wiki:
 - Badge level N costs N times the base: Bronze 1,000, Silver 2,000, Gold 3,000, Sapphire 5,000, Ruby 7,000, Emerald 9,000, Diamond 12,000. An admin sets each from 1,000 to 100,000.
 - Gold I and IV each take 10% off a click, Gold IV lets `$dk` refill power, Ruby III takes 20% more off, Ruby IV gives two rolls an hour and 25% off other badges.
 - Sapphire IV turns own blue kakera yellow, Emerald I unlocks `$rt`, Emerald IV pays the value of every claim.
+- Emerald opens with Bronze, Silver and Gold at III or any two badges at IV.
+- By hand in an own server: `$badgevalue`, or `$emeraldvalue` and the like, sets a badge's price, `$limroul 1 1 1 1` the smallest card pool, `$tuto` pays once.
+- Not worth it: `$kl` (returns about 55 ka of every 1,000), tower floor 3.
 - `$bk` trades rolls an hour for more kakera per click.
 
 ## Replies
@@ -63,6 +68,7 @@ From the Mudae wiki:
 - A reply to a player starts with their name. Others' `$tu` and limit replies share the channel, so only those naming the account count.
 - A roll is an embed with an image: author the card, description series, ranks and value, footer `Belongs to <name>` once claimed.
 - An `$im` answer looks the same but its footer ends in pages (`98 / 106`), never a roll.
+- Around Christmas and other feasts a roll can be an event card, its description saying `it's free!`: a press costs no claim, gives 7 more rolls this hour (December 2026) and nobody owns it. Its button carries the event's own emoji, Mudae's `+7 rolls for this interval!` comes 90 s later.
 - Mudae edits every roll one to three times, so an edit is never a new roll and anything done per card happens once per id.
 - A wish is `Wished by <@id>` in the text, a series wish `Wished by (Series) <@id>`.
 - With claim buttons `for public wishes only` a wished card has a button (its heart varies), any other is claimed by a reaction.

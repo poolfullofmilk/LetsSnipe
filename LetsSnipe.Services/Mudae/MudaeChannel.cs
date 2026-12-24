@@ -157,6 +157,10 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
     private RollPlan? Plan => Status.PlanRolls(agent.Settings.RollMode, agent.Settings.Mode);
 
+    private bool CanRoll =>
+        Status is { CanClaim: true, RollsLeft: not 0 }
+        || (agent.Settings.KakeraAndDailies && Status.MkRolls > 0);
+
     private bool Around => Plan is not { Away: true } && !agent.Asleep;
 
     private TimeSpan ClaimWindow =>
@@ -204,7 +208,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         Update(status => status with { RollSeed = seed });
         _kakeraRead = agent.Kakera is { ReadAt: not null, NoBuyingUntil: null };
 
-        if (agent.Kakera is { Badges: not null, Route: null })
+        if (agent.Kakera.Badges is not null)
         {
             PlanUpgrades();
         }
@@ -319,7 +323,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         var divorceNow = _divorceNow;
         _divorceNow = false;
 
-        if (agent.SendsNothing)
+        if (agent.SendsNothing || agent.Replaced)
         {
             var at = DateTimeOffset.UtcNow;
             Update(status => status.AdvancedTo(at, agent.Status.PremiumTier ?? 0));
@@ -341,9 +345,17 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             || Status.CheckedAt is null
             || Status.ClaimResetAt is null
             || (Status.CanClaim == true && Status.RollsResetAt is null);
-        if (urgent && !await CheckAllAsync(cancellationToken))
+        if (urgent)
         {
-            return false;
+            if (!await CheckAllAsync(cancellationToken))
+            {
+                return false;
+            }
+
+            if (Status is { CanClaim: true, RollsLeft: > 0 })
+            {
+                _sessionRanFor = null;
+            }
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -356,12 +368,9 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
         var settings = agent.Settings;
         var plan = Plan;
-        var canRoll =
-            (Status.CanClaim == true && Status.RollsLeft != 0)
-            || (settings.KakeraAndDailies && Status.MkRolls > 0);
         if (
             plan is { Rests: true } resting
-            && canRoll
+            && CanRoll
             && !rollNow
             && _restLoggedFor != resting.Hour
         )
@@ -421,8 +430,9 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
         await DivorceLowAsync(now: false, cancellationToken);
         await BuyUpgradeAsync(cancellationToken);
+        await ClaimAgainAsync(cancellationToken);
 
-        if (!canRoll)
+        if (!CanRoll)
         {
             return true;
         }
@@ -457,7 +467,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         return true;
     }
 
-    private static DateTimeOffset DailyCheckAt(DateTimeOffset since)
+    internal static DateTimeOffset DailyCheckAt(DateTimeOffset since)
     {
         return Chance.DueAfter(since, s_dailyLeast, s_dailySpread);
     }
@@ -665,16 +675,6 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
     {
         var timers = MudaeText.ParseTimers(reply.Content);
         var now = reply.SentAt;
-        lock (_gate)
-        {
-            foreach (var (messageId, pending) in _pendingClaims)
-            {
-                if (now - pending.At > s_claimSettleTime)
-                {
-                    _pendingClaims.Remove(messageId);
-                }
-            }
-        }
 
         DateTimeOffset? At(int? minutes) => minutes is { } value ? now.AddMinutes(value) : null;
         var claimResetAt = Clocked(ResetAt(reply, timers.ClaimResetMinutes), claim: true);
@@ -687,6 +687,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 IsChecking = false,
                 CanClaim = timers.CanClaim ?? status.CanClaim,
                 ClaimResetAt = claimResetAt ?? status.ClaimResetAt,
+                ClaimAgainAt = At(timers.ClaimAgainMinutes) ?? status.ClaimAgainAt,
                 RollsLeft = timers.RollsLeft ?? status.RollsLeft,
                 MkRolls = timers.MkRolls ?? 0,
                 RollsResetAt = rollsResetAt ?? status.RollsResetAt,
@@ -718,6 +719,8 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         {
             RememberRollsPerHour(left);
         }
+
+        SettleOldClaims(now - s_claimSettleTime);
     }
 
     private DateTimeOffset? ResetAt(DiscordMessage reply, int? minutes)
@@ -988,14 +991,14 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             cancellationToken
         );
 
-        var listed = names.Count > 3 ? $"{names.Count} Cards" : string.Join(", ", names);
+        var listed = string.Join(", ", names);
         if (done is null)
         {
             Record(ActivityKind.Problem, $"Got No Confirmation for Divorcing {listed}");
             return false;
         }
 
-        var worth = cards.Sum(card => card.Kakera);
+        var worth = MudaeText.DivorceGain(done.Content) ?? cards.Sum(card => card.Kakera);
         Earn(KakeraSource.Divorces, worth);
         Record(ActivityKind.Divorce, $"Divorced {listed} for {Formatter.FormatKakera(worth)}");
         return true;
@@ -1099,6 +1102,36 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             ActivityKind.Daily,
             $"Used $dk for {Formatter.FormatKakera(gain)}, {(forClick ? "Kakera Power Was Short" : "the Stock Was Full")}"
         );
+    }
+
+    private async Task ClaimAgainAsync(CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var emerald = agent.Kakera.LevelOf(Badge.Emerald);
+        if (
+            emerald == 0
+            || !agent.Settings.KakeraAndDailies
+            || Status is not { CanClaim: false, RollsLeft: not 0 }
+            || Status.ClaimAgainAt > now
+        )
+        {
+            return;
+        }
+
+        Update(status => status with { ClaimAgainAt = now + KakeraBook.ClaimAgainEvery(emerald) });
+        if (
+            !await AloneAsync(() => SendAsync("$rt", cancellationToken), cancellationToken)
+            || await AskTimersAsync(cancellationToken) is not { } timers
+        )
+        {
+            return;
+        }
+
+        ApplyTimers(timers);
+        if (Status.CanClaim == true)
+        {
+            Record(ActivityKind.Daily, "Used $rt, One More Claim Before the Reset");
+        }
     }
 
     private void RefillPower()
@@ -1341,7 +1374,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             book.Saw(hourly.Count, hourly.Count(card => card.IsClaimed))
         );
 
-        var claimable = rolled.Where(roll => !roll.Card.IsClaimed).ToList();
+        var claimable = rolled.Where(roll => roll.Card.IsClaimable).ToList();
         RememberValues(claimable);
         var how = rollNow ? " on Roll Now" : "";
         var count = rolled.Count == 1 ? "1 Card" : $"{rolled.Count} Cards";
@@ -1512,7 +1545,13 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                     }
                 }
 
-                rolled.Add(new Roll(reply, MudaeText.ParseRoll(reply)!, DateTimeOffset.UtcNow));
+                var card = MudaeText.ParseRoll(reply)!;
+                rolled.Add(new Roll(reply, card, DateTimeOffset.UtcNow));
+                if (card.IsEvent && await TakeEventAsync(reply, card, cancellationToken))
+                {
+                    known = null;
+                    hourly = MostHourlyRolls;
+                }
 
                 var batchLeft = Math.Min(hourly, Status.RollsPerHour ?? hourly) - hourlyUsed;
                 ClaimBest(
@@ -1537,6 +1576,42 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 }
             );
         }
+    }
+
+    private async Task<bool> TakeEventAsync(
+        DiscordMessage message,
+        RolledCard card,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            await PressAsync(message, Chance.Between(s_soloShortestClaim, s_soloLongestClaim));
+        }
+        catch (HttpRequestException exception)
+        {
+            agent.Logger.LogWarning(
+                "Failed To Take An Event Card: Name={Name}, Error={Type}",
+                card.Name,
+                exception.GetType().Name
+            );
+            return false;
+        }
+
+        Record(
+            ActivityKind.Daily,
+            $"Took the Free Event Card [{card.Name}] for More Rolls",
+            LinkTo(message.Id)
+        );
+        await Task.Delay(s_payoutArrives, cancellationToken);
+        return true;
+    }
+
+    private Task PressAsync(DiscordMessage message, TimeSpan after)
+    {
+        return MudaeText.ClaimButtonOf(message) is { } button
+            ? agent.Gateway.ClickAsync(message, button, after, CancellationToken.None)
+            : agent.Gateway.ReactAsync(message, ClaimEmoji, after);
     }
 
     private async Task<TReply> AloneAsync<TReply>(
@@ -1740,7 +1815,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
             {
                 Cap(_rollers);
                 _rollers[message.Id] = roller;
-                if (!card.IsClaimed)
+                if (card.IsClaimable)
                 {
                     Remember(_openCards, message.Id);
                 }
@@ -1780,7 +1855,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
 
         if (
             live
-            && card is { IsClaimed: false }
+            && card is { IsClaimable: true }
             && ReasonToClaim(message, card, roller, settings) is { } reason
         )
         {
@@ -2055,14 +2130,7 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
                 : roller != agent.Gateway.UserId
                     ? Chance.Between(s_layLowShortestClaim, s_layLowLongestClaim)
                 : DiscordGateway.HumanPause;
-            if (MudaeText.ClaimButtonOf(message) is { } button)
-            {
-                await agent.Gateway.ClickAsync(message, button, after, CancellationToken.None);
-            }
-            else
-            {
-                await agent.Gateway.ReactAsync(message, ClaimEmoji, after);
-            }
+            await PressAsync(message, after);
 
             var sentIn = DateTimeOffset.UtcNow - message.SentAt;
             lock (_gate)
@@ -2345,11 +2413,41 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         }
     }
 
-    private void RecordMiss(ulong messageId, RolledCard card)
+    private void SettleOldClaims(DateTimeOffset before)
+    {
+        List<(ulong MessageId, RolledCard Card)> old;
+        lock (_gate)
+        {
+            old =
+            [
+                .. _pendingClaims
+                    .Where(pending => pending.Value.At < before)
+                    .Select(pending => (pending.Key, pending.Value.Card)),
+            ];
+        }
+
+        foreach (var (messageId, card) in old)
+        {
+            if (Status.CanClaim == false)
+            {
+                SettleClaim(messageId, agent.Gateway.UserName!);
+                continue;
+            }
+
+            lock (_gate)
+            {
+                _pendingClaims.Remove(messageId);
+            }
+
+            RecordMiss(messageId, card, "Mudae Never Confirmed It");
+        }
+    }
+
+    private void RecordMiss(ulong messageId, RolledCard card, string why = "Claim on Cooldown")
     {
         Record(
             ActivityKind.Claim,
-            $"Missed [{card.Name}] ({Formatter.FormatKakera(card.Kakera)}), Claim on Cooldown",
+            $"Missed [{card.Name}] ({Formatter.FormatKakera(card.Kakera)}), {why}",
             LinkTo(messageId)
         );
     }

@@ -74,8 +74,7 @@ public sealed partial class Settings : LiveComponent
             ?
             [
                 "For a server where only you play",
-                "Rolls every hour and takes the best card of every claim",
-                "Sleeps from about 01:00 to 07:00",
+                "Rolls every hour, day and night, and takes the best card of every claim",
             ]
             :
             [

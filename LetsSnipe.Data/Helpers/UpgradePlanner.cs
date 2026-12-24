@@ -6,7 +6,7 @@ namespace LetsSnipe.Data.Helpers;
 
 public static class UpgradePlanner
 {
-    private const double Horizon = 90;
+    private const double Horizon = 365;
 
     private static readonly (KakeraColor Color, double Share, double Value)[] s_buttons =
     [
@@ -19,7 +19,7 @@ public static class UpgradePlanner
     private const double YellowValue = 450.5;
     private const double ExtraLight = 170;
     private const double MkBonus = 0.3;
-    private const double DailyKakeraValue = 195;
+    private const double DailyKakeraValue = 260;
 
     private const double FreeShare = 1.0 / 12;
 
@@ -236,14 +236,12 @@ public static class UpgradePlanner
             + (ruby == MostLevel && start.Levels[4] < MostLevel ? 2 : 0)
             + (state.Has(11) && !start.Has(11) ? 1 : 0);
         var worth = economy.ClaimWorth[Math.Min(rolls, economy.ClaimWorth.Count - 1)];
+        var claims =
+            economy.ClaimsPerDay
+            + (emerald > 0 ? TimeSpan.FromDays(1) / KakeraBook.ClaimAgainEvery(emerald) : 0);
         return Math.Max(
             1,
-            earned
-                + (
-                    economy.ClaimsPerDay
-                    * worth
-                    * (economy.DivorcedShare + (emerald == MostLevel ? 1 : 0))
-                )
+            earned + (claims * worth * (economy.DivorcedShare + (emerald == MostLevel ? 1 : 0)))
         );
     }
 

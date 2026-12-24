@@ -6,6 +6,7 @@ public sealed record MudaeTimers
 
     public bool? CanClaim { get; init; }
     public int? ClaimResetMinutes { get; init; }
+    public int? ClaimAgainMinutes { get; init; }
     public int? RollsLeft { get; init; }
     public int? MkRolls { get; init; }
     public int? RollsResetMinutes { get; init; }

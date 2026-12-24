@@ -16,7 +16,8 @@ public sealed record SavedTimers(
     int? RollsResetStock,
     DateTimeOffset? DailyKakeraAt,
     int? DailyKakeraStock,
-    bool DailyKakeraFull
+    bool DailyKakeraFull,
+    DateTimeOffset? ClaimAgainAt = null
 )
 {
     public static SavedTimers? Of(AgentStatus status)
@@ -38,7 +39,8 @@ public sealed record SavedTimers(
                 status.RollsResetStock,
                 status.DailyKakeraAt,
                 status.DailyKakeraStock,
-                status.DailyKakeraFull
+                status.DailyKakeraFull,
+                channel.ClaimAgainAt
             )
             : null;
     }
@@ -50,6 +52,7 @@ public sealed record SavedTimers(
             CheckedAt = CheckedAt,
             CanClaim = CanClaim,
             ClaimResetAt = ClaimResetAt,
+            ClaimAgainAt = ClaimAgainAt,
             RollsLeft = RollsLeft,
             MkRolls = MkRolls,
             RollsResetAt = RollsResetAt,

@@ -6,8 +6,11 @@ public sealed record RolledCard(
     string? Owner,
     IReadOnlyList<ulong> WishedBy,
     IReadOnlyList<ulong> SeriesWishedBy,
-    bool HasChaosKey = false
+    bool HasChaosKey = false,
+    bool IsEvent = false
 )
 {
     public bool IsClaimed => Owner is not null;
+
+    public bool IsClaimable => !IsClaimed && !IsEvent;
 }

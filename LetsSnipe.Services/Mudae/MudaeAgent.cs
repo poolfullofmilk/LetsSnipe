@@ -27,6 +27,9 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
 
     private static readonly TimeSpan s_checkGap = TimeSpan.FromMinutes(1);
 
+    private const string NewestCopy = "newest.json";
+    private readonly DateTimeOffset _madeAt = DateTimeOffset.UtcNow;
+
     private readonly Lock _gate = new();
     private readonly Lock _memoryGate = new();
     private readonly Lock _saveGate = new();
@@ -72,6 +75,8 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
 
     public bool SendsNothing => Settings.Restricted || Asleep;
 
+    internal bool Replaced => JsonFile.Read(NewestCopy, _madeAt, logger) > _madeAt;
+
     public bool CanCheck =>
         !SendsNothing
         && Status.State == AgentState.Connected
@@ -94,6 +99,11 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
         !SendsNothing
         && Status is { State: AgentState.Connected, Channel.IsDivorcing: false }
         && Settings.DivorceCards;
+
+    public DateTimeOffset? DivorcesAt =>
+        Settings.DivorceCards && Kakera.DivorcedAt is { } last
+            ? MudaeChannel.DailyCheckAt(last)
+            : null;
 
     public KakeraBook Kakera =>
         Memory.Kakera?.GetValueOrDefault(Settings.Server?.ChannelId ?? 0) ?? new KakeraBook();
@@ -382,6 +392,7 @@ public sealed class MudaeAgent(DiscordGateway gateway, History history, ILogger<
     #region Session
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        JsonFile.Write(NewestCopy, _madeAt, logger);
         gateway.MessageReceived += OnMessage;
         gateway.ConnectionChanged += OnConnectionChanged;
         gateway.Watches = channelId => _probing || Array.IndexOf(_watched, channelId) >= 0;

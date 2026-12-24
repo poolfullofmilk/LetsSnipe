@@ -19,6 +19,11 @@ public sealed partial class KakeraStrip : LiveComponent
 
     private bool Busy => Agent.AwaitsFirstCheck && Agent.Kakera.ReadAt is null;
 
+    private string NextDivorce =>
+        Agent.DivorcesAt is not { } at ? ""
+        : at > DateTimeOffset.UtcNow ? $", Divorces in {Until(at, seconds: false)}"
+        : ", Divorces at the Next Session";
+
     private List<(Badge Badge, int Level)> Badges =>
         [
             .. Enum.GetValues<Badge>()
@@ -39,7 +44,7 @@ public sealed partial class KakeraStrip : LiveComponent
                 new Stat(
                     "Kakera",
                     kakera.Balance is { } balance ? Formatter.FormatNumber(balance) : null,
-                    $"+{Formatter.FormatNumber(earned.Values.Sum())} Today",
+                    $"+{Formatter.FormatNumber(earned.Values.Sum())} Today{NextDivorce}",
                     Color.Default,
                     new StatAction(
                         StatusTheme.IconOf(ActivityKind.Divorce),
