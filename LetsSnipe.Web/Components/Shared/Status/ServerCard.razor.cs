@@ -27,6 +27,7 @@ public sealed partial class ServerCard : LiveComponent
     private List<Stat> Stats(ChannelStatus channel)
     {
         var now = DateTimeOffset.UtcNow;
+        var settings = Agent.Settings;
         var claim = channel.CanClaim switch
         {
             true => new Stat(
@@ -38,7 +39,11 @@ public sealed partial class ServerCard : LiveComponent
             false => new Stat(
                 "Claim",
                 "Spent",
-                ResetText("Back", channel.ClaimResetAt),
+                settings.KakeraAndDailies
+                && channel.CanClaimAgain(Agent.Kakera.LevelOf(Badge.Emerald), now)
+                && (channel.RollsLeft != 0 || channel.RollsResetAt < channel.ClaimResetAt)
+                    ? "$rt at the Next Session"
+                    : ResetText("Back", channel.ClaimResetAt),
                 Color.Default
             ),
             _ => new Stat(
@@ -49,7 +54,6 @@ public sealed partial class ServerCard : LiveComponent
             ),
         };
 
-        var settings = Agent.Settings;
         var left = channel.RollsLeft is { } count ? $"{count} Left" : "Full";
         var rollNow = new StatAction(
             StatusTheme.IconOf(ActivityKind.Roll),

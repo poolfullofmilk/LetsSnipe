@@ -1109,25 +1109,39 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
         var now = DateTimeOffset.UtcNow;
         var emerald = agent.Kakera.LevelOf(Badge.Emerald);
         if (
-            emerald == 0
-            || !agent.Settings.KakeraAndDailies
-            || Status is not { CanClaim: false, RollsLeft: not 0 }
-            || Status.ClaimAgainAt > now
+            !agent.Settings.KakeraAndDailies
+            || Status.RollsLeft == 0
+            || !Status.CanClaimAgain(emerald, now)
         )
         {
             return;
         }
 
-        Update(status => status with { ClaimAgainAt = now + KakeraBook.ClaimAgainEvery(emerald) });
-        if (
-            !await AloneAsync(() => SendAsync("$rt", cancellationToken), cancellationToken)
-            || await AskTimersAsync(cancellationToken) is not { } timers
-        )
+        var refusal = await AloneAsync(
+            () =>
+                CommandAsync(
+                    "$rt",
+                    (message, _) => MudaeText.ParseTimers(message.Content).ClaimAgainMinutes > 0,
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+        var reply = refusal ?? await AskTimersAsync(cancellationToken);
+        if (reply is null)
         {
             return;
         }
 
-        ApplyTimers(timers);
+        var wait = MudaeText.ParseTimers(refusal?.Content).ClaimAgainMinutes is { } minutes
+            ? TimeSpan.FromMinutes(minutes)
+            : KakeraBook.ClaimAgainEvery(emerald);
+        Update(status => status with { ClaimAgainAt = now + wait });
+        if (refusal is not null)
+        {
+            return;
+        }
+
+        ApplyTimers(reply);
         if (Status.CanClaim == true)
         {
             Record(ActivityKind.Daily, "Used $rt, One More Claim Before the Reset");
@@ -1756,6 +1770,11 @@ internal sealed class MudaeChannel(MudaeAgent agent, ServerChannel server)
     public void OnMessage(DiscordMessage message)
     {
         var now = DateTimeOffset.UtcNow;
+        if (MudaeText.ChangesBadges(message.Content, message.AuthorId == agent.Gateway.UserId))
+        {
+            _kakeraRead = false;
+        }
+
         if (message.ChannelId != ChannelId)
         {
             if (message.AuthorId == MudaeText.MudaeId && !Answer(message, null))

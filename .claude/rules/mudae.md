@@ -21,10 +21,10 @@ Read from Mudae itself. Look here first, only what is missing needs Discord. Its
 | `$daily` | Stocks a rolls reset every 20 h, answers with a ✅ alone |
 | `$vote` | A rolls reset from top.gg every 12 h, by hand |
 | `$rolls` | Spends a stocked reset: rolls and `$mk` are full again. Stocked ones never expire |
-| `$rt` | (Emerald I) Opens a spent claim again, every 50 h, 10 h less per further level. Answers with a ✅ alone, or with the time left. `$tu` shows it only where `$tuarrange` lists `rt` |
+| `$rt` | (Emerald I) Opens a spent claim again, every 50 h, 10 h less per further level. Answers with a ✅ alone, or with the time left. `$tu` shows it from Emerald I on, unless `$tuarrange` leaves `rt` out |
 | `$dk`, `$dailykakera` | Kakera, and a power refill with Gold IV, every 10 h with Player Premium, two at most (free: 20 h) |
 | `$k`, `$kt` | Embeds: badges with next price and balance, tower level (`0` or an emoji such as `:tow1:`), price and a `☑️` per built floor. A locked badge reads `???` |
-| `$sapphire` and so on, `$build <floor>` | Buys. `$build` asks `(y/n/yes/no)` and says nothing after the `y`. Whether a badge asks was never seen |
+| `$sapphire` and so on, `$build <floor>` | Buys. `$build` asks `(y/n/yes/no)` and says nothing after the `y`. A badge was never seen to ask |
 | `$mmnk=` | Own harem with values, without noted cards, 15 a page turned with the `wright` button. A key shows as `\| 🔑` |
 | `$divorce A$B` | For good, for kakera (+5% with premium). Asks to confirm, naming the cards and the sum |
 | `$settings` | The server's rules |
@@ -57,7 +57,7 @@ From the Mudae wiki:
 - Gold I and IV each take 10% off a click, Gold IV lets `$dk` refill power, Ruby III takes 20% more off, Ruby IV gives two rolls an hour and 25% off other badges.
 - Sapphire IV turns own blue kakera yellow, Emerald I unlocks `$rt`, Emerald IV pays the value of every claim.
 - Emerald opens with Bronze, Silver and Gold at III or any two badges at IV.
-- By hand in an own server: `$badgevalue`, or `$emeraldvalue` and the like, sets a badge's price, `$limroul 1 1 1 1` the smallest card pool, `$tuto` pays once.
+- By hand in an own server, each in a message of its own: `$emeraldvalue 1000` and the like set a badge's price, `$kakerarefund` pays back what badges cost and drops them to 0, `$limroul 1 1 1 1` sets the smallest card pool, `$tuto` pays once.
 - Not worth it: `$kl` (returns about 55 ka of every 1,000), tower floor 3.
 - `$bk` trades rolls an hour for more kakera per click.
 

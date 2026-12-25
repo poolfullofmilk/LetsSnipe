@@ -153,6 +153,22 @@ public static partial class MudaeText
         return CommandWord(content) is "dk" or "dailykakera";
     }
 
+    public static bool ChangesBadges(string? content, bool own)
+    {
+        return CommandWord(content) is { } word
+            && (
+                word is "kakerarefund"
+                || word.EndsWith("value", StringComparison.Ordinal)
+                || (
+                    own
+                    && (
+                        word is "build"
+                        || Enum.GetNames<Badge>().Contains(word, StringComparer.OrdinalIgnoreCase)
+                    )
+                )
+            );
+    }
+
     private static string? CommandWord(string? content)
     {
         var text = (content ?? "").Trim();
@@ -961,6 +977,10 @@ public static partial class MudaeText
             && IsRollCommand("$wa")
             && IsRollCommand("$MK extra")
             && !IsRollCommand("$tu")
+            && ChangesBadges("$emeraldvalue 1000", own: false)
+            && ChangesBadges("$Ruby", own: true)
+            && !ChangesBadges("$ruby", own: false)
+            && !ChangesBadges("$k", own: true)
             && KakeraGain("<:kakeraG:609264166381027329>**player1 +354** ($k)")
                 == ("player1", 354, KakeraColor.Green, false)
             && KakeraGain("<:kakeraP:609264156347990016>(Free) **player1 +135** ($k)")

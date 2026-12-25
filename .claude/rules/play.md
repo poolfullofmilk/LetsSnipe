@@ -33,7 +33,7 @@ Mudae's side of every rule is in `mudae.md`.
 - A card with no known roller is never claimed, not even an own wish.
 - A claim is settled by the card's footer, because players change the claim line. One unsettled after 30 s gets a `$tu`: a spent claim means it is ours, an open one that it was missed.
 - An event card costs no claim and is never owned: it is pressed only when an own batch rolls it, and never counts as a card to claim or value.
-- `$rt` goes out in a session that finds the claim spent and rolls left, and the `$tu` after it says whether it worked.
+- `$rt` goes out in a session that finds the claim spent and rolls left. A refusal names the time left, else the `$tu` after it says whether it worked.
 - `ClaimBest` takes the best open card once it is worth more than waiting (`Odds.BestOf` over the rolls still to come). In Solo it is decided only 10 s before the window closes.
 - Solo claims on own rolls only. Lay Low with Claim From Others also takes a picked player's wish or a card over Only Above on others' rolls (everyone's while nobody is picked), two a day.
 - Picking another server turns Claim From Others off and forgets the picked players.
@@ -52,7 +52,8 @@ Mudae's side of every rule is in `mudae.md`.
 
 - `UpgradePlanner` picks the route with the most kakera after a year over badges and tower floors 8, 10 and 11. Kakera buys nothing else, and at 90 days a free account found nothing worth buying and saved for no reason.
 - Known limits: the first tower only, Diamond left out (spheres only), the share of power used is fitted to a full simulation.
-- One purchase a session and never twice a day, only with the whole price in hand. A question over the planned price gets no `y`. `$k` and `$kt` then tell whether it worked.
+- One purchase a session, only with the whole price in hand. A question over the planned price gets no `y`. `$k` and `$kt` then tell whether it worked, and one that failed rests for a day.
+- A badge price or refund typed by anyone in the roll or private channel, or a purchase the owner types there, makes the next session read `$k` and `$kt` again.
 - Divorce Low Cards takes every own card under the set value, 20 a command. A card with a key or a `$note` stays, wishes are invisible in the harem, so a wished low card needs a `$note` or it goes. A name holding `$` is skipped.
 - `y` goes only to a question naming exactly those cards, anything else gets `n`.
 - Turning it on divorces nothing: the first automatic run comes 20 to 28 hours later. Divorce Now asks, then runs at once.

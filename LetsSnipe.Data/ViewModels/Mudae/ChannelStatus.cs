@@ -59,6 +59,11 @@ public sealed record ChannelStatus
 
     public bool HasRolls => RollsLeft != 0 || MkRolls > 0;
 
+    public bool CanClaimAgain(int emerald, DateTimeOffset now)
+    {
+        return emerald > 0 && CanClaim == false && !(ClaimAgainAt > now);
+    }
+
     public RollPlan? PlanRolls(RollMode mode, PlayMode play)
     {
         if (RollsResetAt is not { } end)
